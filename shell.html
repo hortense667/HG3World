@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HG3ワールド</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Yu Gothic UI", sans-serif; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  /* ---- ここから下は「殻」。アプリが進化しても変わらない ---- */
+  #q {
+    position: fixed; right: 18px; bottom: 18px; z-index: 2147483647;
+    width: 48px; height: 48px; border-radius: 50%; border: 0;
+    background: #222; color: #fff; font: bold 24px/48px system-ui; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,.35); transition: transform .15s;
+  }
+  #q:hover { transform: scale(1.08); }
+  #name {
+    position: fixed; right: 76px; bottom: 28px; z-index: 2147483647;
+    height: 28px; padding: 0 12px; border-radius: 14px; border: 0; cursor: pointer;
+    background: rgba(34,34,34,.85); color: #fff; font: 600 13px/28px system-ui, "Yu Gothic UI", sans-serif;
+    letter-spacing: .04em; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  #name b { font-weight: 400; opacity: .7; margin-left: 6px; }
+  #q.busy { animation: spin 1.2s linear infinite; background: #c33; }
+  #q .gen {
+    position: absolute; top: -6px; left: -6px; min-width: 20px; height: 20px; padding: 0 4px;
+    border-radius: 10px; background: #fff; color: #222; font: bold 11px/20px system-ui;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  }
+  #q .err { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; border-radius: 50%;
+    background: #f80; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #panel {
+    position: fixed; right: 18px; bottom: 78px; z-index: 2147483647;
+    width: min(440px, calc(100vw - 36px)); max-height: calc(100vh - 110px);
+    display: none; flex-direction: column; gap: 8px; box-sizing: border-box;
+    padding: 14px; border-radius: 12px; background: #fff; color: #222;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35); font-size: 14px;
+  }
+  #panel.open { display: flex; }
+  #panel h1 { margin: 0; font-size: 14px; font-weight: 700; }
+  #panel h1 small { font-weight: 400; color: #888; margin-left: 6px; }
+  #req { width: 100%; box-sizing: border-box; min-height: 80px; resize: vertical; padding: 8px;
+    border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .row button { padding: 6px 12px; border-radius: 8px; border: 1px solid #ccc; background: #f6f6f6;
+    font: inherit; cursor: pointer; }
+  .row button.primary { background: #222; color: #fff; border-color: #222; }
+  .row button:disabled { opacity: .4; cursor: default; }
+  .row .spacer { flex: 1; }
+  #errs { display: none; font-size: 12px; color: #b50; }
+  #log { flex: 1; min-height: 60px; overflow: auto; margin: 0; padding: 8px; border-radius: 8px;
+    background: #111; color: #ddd; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  #log .tool { color: #8cf; } #log .error { color: #f88; } #log .sys { color: #8f8; }
+  #hist { display: none; max-height: 160px; overflow: auto; margin: 0; padding-left: 1.5em; font-size: 12px; }
+</style>
+</head>
+<body>
+<iframe id="app" src="/app/index.html"></iframe>
+
+<button id="name" title="これまでの系譜">HG3ワールド<b id="genname">第0世代</b></button>
+<button id="q" title="HG3ワールドを進化させる">？<span class="err" id="errdot"></span></button>
+
+<div id="panel">
+  <h1>HG3ワールドをどう進化させますか？<small id="genlabel"></small></h1>
+  <textarea id="req" placeholder="例：メモ帳にして。書いた内容はブラウザに保存されるように"></textarea>
+  <label id="errs"><input type="checkbox" id="senderr" checked> 発生中のエラー（<span id="errn">0</span>件）も伝えて直してもらう</label>
+  <div class="row">
+    <button class="primary" id="go">進化させる（Ctrl+Enter）</button>
+    <button id="cancel" disabled>中止</button>
+    <span class="spacer"></span>
+    <button id="undo" title="ひとつ前の世代に戻す">↶ 戻す</button>
+    <button id="histbtn">系譜</button>
+  </div>
+  <ol id="hist" start="0"></ol>
+  <pre id="log"></pre>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const frame = $('app'), q = $('q'), panel = $('panel'), log = $('log');
+let busy = false, errors = [];
+
+function addLog(text, cls) {
+  const s = document.createElement('div');
+  if (cls) s.className = cls;
+  s.textContent = text;
+  log.appendChild(s);
+  log.scrollTop = log.scrollHeight;
+}
+function setGen(n) { $('genname').textContent = `第${n}世代`; $('genlabel').textContent = `いま第${n}世代`; }
+function setBusy(b) {
+  busy = b; q.classList.toggle('busy', b);
+  $('go').disabled = b; $('undo').disabled = b; $('cancel').disabled = !b; $('req').disabled = b;
+}
+function showErrors() {
+  $('errn').textContent = errors.length;
+  $('errs').style.display = errors.length ? 'block' : 'none';
+  $('errdot').style.display = errors.length ? 'block' : 'none';
+}
+
+// --- アプリ（iframe）のエラーを拾う ---
+frame.addEventListener('load', () => {
+  errors = []; showErrors();
+  const w = frame.contentWindow;
+  try {
+    const t = w.document.title;
+    document.title = t ? `HG3ワールド ─ ${t}` : 'HG3ワールド';
+    w.addEventListener('error', e => { errors.push(`${e.message} (${(e.filename||'').split('/').pop()}:${e.lineno})`); showErrors(); });
+    w.addEventListener('unhandledrejection', e => { errors.push('Promise: ' + (e.reason?.message || e.reason)); showErrors(); });
+    const ce = w.console.error.bind(w.console);
+    w.console.error = (...a) => { errors.push(a.map(String).join(' ')); showErrors(); ce(...a); };
+  } catch (e) { /* 別オリジンになった場合は無視 */ }
+});
+function reloadApp() { frame.src = '/app/index.html?t=' + Date.now(); }
+
+// --- UI ---
+q.onclick = () => { panel.classList.toggle('open'); if (panel.classList.contains('open')) $('req').focus(); };
+$('req').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('go').click(); });
+
+$('go').onclick = async () => {
+  const request = $('req').value.trim();
+  if (!request || busy) return;
+  log.textContent = '';
+  const body = { request, errors: $('senderr').checked ? errors : [] };
+  const r = await fetch('/evolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) addLog((await r.json()).error, 'error');
+};
+$('cancel').onclick = () => fetch('/cancel', { method: 'POST' });
+$('undo').onclick = async () => {
+  if (!confirm('ひとつ前の世代に戻しますか？')) return;
+  const r = await fetch('/undo', { method: 'POST' });
+  if (!r.ok) addLog((await r.json()).error, 'error');
+};
+$('name').onclick = () => {
+  if (!panel.classList.contains('open')) q.click();
+  if ($('hist').style.display !== 'block') $('histbtn').click();
+};
+$('histbtn').onclick = async () => {
+  const h = $('hist');
+  if (h.style.display === 'block') { h.style.display = 'none'; return; }
+  const { log: lines } = await (await fetch('/history')).json();
+  h.innerHTML = '';
+  for (const l of lines) { const li = document.createElement('li'); li.textContent = l; h.appendChild(li); }
+  h.style.display = 'block';
+};
+
+// --- サーバからの進行状況 ---
+const es = new EventSource('/events');
+es.addEventListener('hello', e => { const d = JSON.parse(e.data); setGen(d.generation); setBusy(d.running); });
+es.addEventListener('status', e => { setBusy(true); addLog('▶ ' + JSON.parse(e.data).request, 'sys'); });
+es.addEventListener('log', e => { const d = JSON.parse(e.data); addLog(d.text, d.error ? 'error' : d.tool ? 'tool' : ''); });
+es.addEventListener('done', e => {
+  const d = JSON.parse(e.data);
+  setBusy(false); setGen(d.generation);
+  if (d.undo) addLog(`↶ 第${d.generation}世代に戻しました`, 'sys');
+  else addLog(d.ok ? (d.changed ? `✔ 第${d.generation}世代になりました` : '（変更はありませんでした）') : '✖ 途中で止まりました', d.ok ? 'sys' : 'error');
+  if (d.ok && !d.undo) $('req').value = '';
+  reloadApp();
+});
+</script>
+</body>
+</html>
