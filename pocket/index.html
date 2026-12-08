@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#222222">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>HG3 World Pocket</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+
+  /* ---- 殻（shell）：アプリが進化しても変わらない ---- */
+  #q {
+    position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 2147483647; width: 52px; height: 52px; border-radius: 50%; border: 0;
+    background: #222; color: #fff; font: bold 24px/52px system-ui; cursor: pointer; padding: 0;
+    box-shadow: 0 4px 14px rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent;
+  }
+  #q.busy { animation: spin 1.2s linear infinite; background: #c33; }
+  #q .err { position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%; background: #f80; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #name {
+    position: fixed; right: calc(74px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom));
+    z-index: 2147483647; max-width: calc(100vw - 100px); height: 28px; padding: 0 12px; border-radius: 14px; border: 0;
+    background: rgba(34,34,34,.85); color: #fff; font: 600 13px/28px system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer;
+  }
+  #name b { font-weight: 400; opacity: .75; margin-left: 6px; }
+
+  #panel {
+    position: fixed; z-index: 2147483647; box-sizing: border-box;
+    left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right));
+    bottom: calc(76px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 96px);
+    display: none; flex-direction: column; gap: 8px; overflow: auto;
+    padding: 14px; border-radius: 14px; background: #fff; color: #222;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35); font-size: 15px;
+  }
+  @media (min-width: 560px) { #panel { left: auto; width: 460px; } }
+  #panel.open { display: flex; }
+  .head { display: flex; align-items: baseline; gap: 8px; }
+  .head h1 { flex: 1; margin: 0; font-size: 15px; font-weight: 700; }
+  .head h1 small { font-weight: 400; color: #888; margin-left: 6px; }
+  button { font: inherit; }
+  .small { padding: 4px 10px; border-radius: 8px; border: 1px solid #ccc; background: #f6f6f6; font-size: 13px; cursor: pointer; white-space: nowrap; color: #222; }
+  #req { width: 100%; box-sizing: border-box; min-height: 90px; resize: vertical; padding: 10px;
+    border: 1px solid #ccc; border-radius: 10px; font: inherit; font-size: 16px; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .row button { padding: 8px 12px; border-radius: 10px; border: 1px solid #ccc; background: #f6f6f6; cursor: pointer; color: #222; }
+  .row button.primary { background: #222; color: #fff; border-color: #222; }
+  .row button:disabled { opacity: .4; cursor: default; }
+  .row .spacer { flex: 1; }
+  #errs { display: none; font-size: 13px; color: #b50; }
+  #log { min-height: 48px; max-height: 30dvh; overflow: auto; margin: 0; padding: 8px; border-radius: 10px;
+    background: #111; color: #ddd; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  #log .tool { color: #8cf; } #log .error { color: #f88; } #log .sys { color: #8f8; }
+  .sect { display: none; border-top: 1px solid #eee; padding-top: 8px; }
+  .sect h2 { margin: 0 0 6px; font-size: 14px; }
+  #hist { margin: 0; padding-left: 1.6em; font-size: 13px; max-height: 30dvh; overflow: auto; }
+  #worldlist { list-style: none; margin: 6px 0 0; padding: 0; max-height: 40dvh; overflow: auto; }
+  #worldlist li { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+  #worldlist li .w { flex: 1; min-width: 0; }
+  #worldlist li .w b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #worldlist li .w span { font-size: 12px; color: #888; }
+  #worldlist li.cur .w b::before { content: "● "; color: #3a3; }
+  #settings label { display: block; font-size: 13px; margin: 6px 0 2px; }
+  #settings input, #settings select { width: 100%; box-sizing: border-box; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
+  #settings p { font-size: 12px; color: #666; margin: 6px 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+<iframe id="app" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"></iframe>
+
+<button id="name"><span id="wname"></span><b id="genname"></b></button>
+<button id="q">?<span class="err" id="errdot"></span></button>
+
+<div id="panel">
+  <div class="head">
+    <h1><span data-i18n="ask"></span><small id="genlabel"></small></h1>
+    <button class="small" id="lang" title="Language / 言語"></button>
+  </div>
+  <textarea id="req" data-i18n-ph="placeholder"></textarea>
+  <label id="errs"><input type="checkbox" id="senderr" checked> <span data-i18n="errA"></span><span id="errn">0</span><span data-i18n="errB"></span></label>
+  <div class="row">
+    <button class="primary" id="go" data-i18n="go"></button>
+    <button id="cancel" disabled data-i18n="cancel"></button>
+    <span class="spacer"></span>
+    <button id="undo" data-i18n="undo"></button>
+    <button id="histbtn" data-i18n="lineage"></button>
+  </div>
+  <div class="row">
+    <button id="worldsbtn" data-i18n="worlds"></button>
+    <button id="saveas" data-i18n="saveAs"></button>
+    <button id="export" data-i18n="export"></button>
+    <span class="spacer"></span>
+    <button id="setbtn" data-i18n="settings"></button>
+  </div>
+  <pre id="log"></pre>
+
+  <div class="sect" id="histsect"><h2 data-i18n="lineage"></h2><ol id="hist" start="0"></ol></div>
+
+  <div class="sect" id="worldsect">
+    <div class="row"><h2 style="flex:1;margin:0" data-i18n="worlds"></h2><button class="small" id="newworld" data-i18n="newWorld"></button></div>
+    <ul id="worldlist"></ul>
+  </div>
+
+  <div class="sect" id="settings">
+    <h2 data-i18n="settings"></h2>
+    <label for="key" data-i18n="apiKey"></label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+    <label for="model" data-i18n="model"></label>
+    <select id="model">
+      <option value="claude-opus-5-5">Claude Opus 5.5</option>
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
+    </select>
+    <p data-i18n="keyNote"></p>
+    <div class="row"><button class="small" id="savekey" data-i18n="saveSettings"></button><button class="small" id="forget" data-i18n="forgetKey"></button></div>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const frame = $('app'), q = $('q'), panel = $('panel'), log = $('log');
+
+// ---------- 言語（English / 日本語） ----------
+const I18N = {
+  en: {
+    name: 'HG3 World', q: '?', gen: n => `Gen ${n}`, now: n => `now Gen ${n}`, untitled: 'Untitled',
+    ask: 'How should HG3 World evolve?', placeholder: 'e.g. Make it a notepad. Save what I write.',
+    errA: 'Also send the current errors (', errB: ') and ask to fix them',
+    go: 'Evolve', cancel: 'Stop', undo: '↶ Undo', lineage: 'Lineage',
+    worlds: 'Worlds', saveAs: 'Save as…', export: 'Export', settings: 'Settings', newWorld: '+ New world',
+    open: 'Open', del: 'Delete', apiKey: 'Anthropic API key', model: 'Model',
+    keyNote: 'The key is stored only in this browser and is sent only to api.anthropic.com. Get one at platform.claude.com (API usage is billed separately from a Claude plan; one evolution is usually a few cents). Opus 5.5 is the most capable; Sonnet 5.5 is faster and cheaper.',
+    saveSettings: 'Save', forgetKey: 'Forget key', saved: '✔ Saved',
+    needKey: 'Enter your Anthropic API key in Settings first.',
+    undoConfirm: 'Go back one generation?', noMore: 'Cannot go back any further',
+    nameAsk: 'Name for this world:', nameAskCopy: 'Save a copy under a new name:',
+    savedAs: n => `✔ Saved as "${n}"`, delConfirm: n => `Delete "${n}"? This cannot be undone.`,
+    opened: n => `Opened "${n}"`, created: 'Started a new world',
+    thinking: '… thinking', writing: n => `✍ writing… ${n.toLocaleString()} chars`,
+    evolved: n => `✔ Now Gen ${n}`, failed: '✖ Stopped before finishing', stopped: '✖ Stopped',
+    refused: '✖ Claude declined this request. Try wording it differently.',
+    truncated: '✖ The app got too long and was cut off. Nothing was changed.',
+    noHtml: '✖ No new HTML came back. Nothing was changed.',
+    gen0: 'Generation 0 (the beginning)', langBtn: '日本語', reportLang: 'English',
+    updated: d => d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }),
+  },
+  ja: {
+    name: 'HG3ワールド', q: '？', gen: n => `第${n}世代`, now: n => `いま第${n}世代`, untitled: '無題',
+    ask: 'HG3ワールドをどう進化させますか？', placeholder: '例：メモ帳にして。書いた内容は保存されるように',
+    errA: '発生中のエラー（', errB: '件）も伝えて直してもらう',
+    go: '進化させる', cancel: '中止', undo: '↶ 戻す', lineage: '系譜',
+    worlds: 'ワールド', saveAs: '名前を付けて保存', export: '書き出し', settings: '設定', newWorld: '＋ 新しいワールド',
+    open: '開く', del: '削除', apiKey: 'Anthropic API キー', model: 'モデル',
+    keyNote: 'キーはこのブラウザーの中にだけ保存され、api.anthropic.com にだけ送られます。キーは platform.claude.com で取得します（API の利用料は Claude のプランとは別に請求されます。進化1回でおおむね数円〜数十円）。Opus 5.5 がいちばん賢く、Sonnet 5.5 は速くて安価です。',
+    saveSettings: '保存', forgetKey: 'キーを消す', saved: '✔ 保存しました',
+    needKey: '先に「設定」で Anthropic API キーを入れてください。',
+    undoConfirm: 'ひとつ前の世代に戻しますか？', noMore: 'これ以上戻れません',
+    nameAsk: 'このワールドの名前：', nameAskCopy: '新しい名前でコピーを保存：',
+    savedAs: n => `✔「${n}」として保存しました`, delConfirm: n => `「${n}」を削除しますか？ 元に戻せません。`,
+    opened: n => `「${n}」を開きました`, created: '新しいワールドを始めました',
+    thinking: '… 考えています', writing: n => `✍ 書いています… ${n.toLocaleString()}文字`,
+    evolved: n => `✔ 第${n}世代になりました`, failed: '✖ 途中で止まりました', stopped: '✖ 中止しました',
+    refused: '✖ Claude がこの注文を断りました。言い方を変えてみてください。',
+    truncated: '✖ アプリが長くなりすぎて途中で切れました。変更していません。',
+    noHtml: '✖ 新しい HTML が返ってきませんでした。変更していません。',
+    gen0: '第0世代（はじまり）', langBtn: 'English', reportLang: 'Japanese',
+    updated: d => d.toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' }),
+  },
+};
+const LANG_KEY = 'hg3world.lang';
+let lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem(LANG_KEY) || 'en';
+if (!I18N[lang]) lang = 'en';
+if (location.search) history.replaceState(null, '', location.pathname);
+const T = k => I18N[lang][k];
+
+// ---------- 保存（IndexedDB）：ワールド＝名前付きの、世代の束 ----------
+// world = { id, name, gens: [{ html, request, at }], storage: {}, updated }
+const db = await new Promise((res, rej) => {
+  const r = indexedDB.open('hg3world-pocket', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('worlds', { keyPath: 'id' });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = (mode, fn) => new Promise((res, rej) => {
+  const t = db.transaction('worlds', mode); const req = fn(t.objectStore('worlds'));
+  t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error);
+});
+const getWorld = id => tx('readonly', s => s.get(id));
+const putWorld = w => { w.updated = Date.now(); return tx('readwrite', s => s.put(w)); };
+const allWorlds = () => tx('readonly', s => s.getAll());
+const delWorld = id => tx('readwrite', s => s.delete(id));
+
+const GEN0 = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gen 0</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: #fafaf7; color: #999; padding: 24px; box-sizing: border-box;
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  p { margin: 0; text-align: center; line-height: 2; }
+</style>
+</head>
+<body>
+  <p id="msg">Nothing here yet.<br>Use the “?” at the bottom right to say what you want this to become.</p>
+<script>
+  if (window.HG3_LANG === 'ja') {
+    document.getElementById('msg').innerHTML = 'まだ何もない。<br>右下の「？」から、どうなってほしいかを伝えてください。';
+  }
+<\/script>
+</body>
+</html>
+`;
+function newWorld(name = '') {
+  return { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()), name,
+    gens: [{ html: GEN0, request: '', at: Date.now() }], storage: {}, updated: Date.now() };
+}
+
+let world, busy = false, errors = [], running = null;
+const CUR_KEY = 'hg3pocket.current';
+world = (await getWorld(localStorage.getItem(CUR_KEY) || '')) || newWorld();
+await putWorld(world); localStorage.setItem(CUR_KEY, world.id);
+
+// ---------- 表示 ----------
+function addLog(text, cls) {
+  const s = document.createElement('div'); if (cls) s.className = cls; s.textContent = text;
+  log.appendChild(s); log.scrollTop = log.scrollHeight; return s;
+}
+const genNo = () => world.gens.length - 1;
+const worldName = () => world.name || T('untitled');
+function refreshName() {
+  $('wname').textContent = world.name ? world.name : T('name');
+  $('genname').textContent = T('gen')(genNo());
+  $('genlabel').textContent = T('now')(genNo());
+  const m = /<title[^>]*>([^<]*)<\/title>/i.exec(world.gens[genNo()].html);
+  document.title = `${world.name || T('name')}${m && m[1].trim() ? ' ─ ' + m[1].trim() : ''}`;
+}
+function setBusy(b) {
+  busy = b; q.classList.toggle('busy', b);
+  for (const id of ['go', 'undo', 'req', 'worldsbtn', 'saveas', 'export', 'newworld']) $(id).disabled = b;
+  $('cancel').disabled = !b;
+}
+function showErrors() {
+  $('errn').textContent = errors.length;
+  $('errs').style.display = errors.length ? 'block' : 'none';
+  $('errdot').style.display = errors.length ? 'block' : 'none';
+}
+function applyLang() {
+  localStorage.setItem(LANG_KEY, lang);
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = T(el.dataset.i18nPh);
+  q.firstChild.textContent = T('q');
+  $('lang').textContent = T('langBtn');
+  refreshName();
+  if ($('histsect').style.display === 'block') renderHist();
+  if ($('worldsect').style.display === 'block') renderWorlds();
+}
+
+// アプリは「砂場」の iframe に入れる（API キーなど外側には触れない）。
+// localStorage はワールドごとの保存場所に差し替え、エラーは外側に知らせる
+function inject(html) {
+  const data = JSON.stringify(world.storage || {}).replace(/</g, '\\u003c');
+  const pre = `<script>(function(){var d=${data};var P=function(){parent.postMessage({hg3:'storage',data:d},'*')};` +
+    `var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},` +
+    `setItem:function(k,v){d[String(k)]=String(v);P()},removeItem:function(k){delete d[String(k)];P()},` +
+    `clear:function(){d={};P()},key:function(i){var k=Object.keys(d)[i];return k===undefined?null:k},get length(){return Object.keys(d).length}};` +
+    `try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e){}` +
+    `window.HG3_LANG=${JSON.stringify(lang)};` +
+    `var E=function(t){parent.postMessage({hg3:'error',text:String(t)},'*')};` +
+    `window.addEventListener('error',function(e){E(e.message+' (line '+e.lineno+')')});` +
+    `window.addEventListener('unhandledrejection',function(e){E('Promise: '+(e.reason&&e.reason.message||e.reason))});` +
+    `var ce=console.error;console.error=function(){E([].map.call(arguments,String).join(' '));ce.apply(console,arguments)};` +
+    `})()<\/script>`;
+  const m = /<head[^>]*>/i.exec(html);
+  return m ? html.slice(0, m.index + m[0].length) + pre + html.slice(m.index + m[0].length) : pre + html;
+}
+function render() {
+  errors = []; showErrors();
+  frame.srcdoc = inject(world.gens[genNo()].html);
+  refreshName();
+}
+let storageTimer = null;
+window.addEventListener('message', e => {
+  if (e.source !== frame.contentWindow || !e.data || !e.data.hg3) return;
+  if (e.data.hg3 === 'error') { errors.push(e.data.text); showErrors(); }
+  if (e.data.hg3 === 'storage') {
+    world.storage = e.data.data;
+    clearTimeout(storageTimer); storageTimer = setTimeout(() => putWorld(world), 300);
+  }
+});
+
+// ---------- 進化（Claude API） ----------
+const SYSTEM = `You evolve "HG3 World", a single-file web app that rewrites itself. Each time the user asks for a change, you get the current HTML file and return a complete new version of it.
+
+Rules:
+- Return ONE complete, self-contained HTML document with inline CSS and JavaScript. There is no build step and no npm. If you need an external library, load it from a CDN with <script src>.
+- The app runs mostly on a phone, inside a sandboxed iframe that fills the screen. Make it mobile-friendly (viewport meta, touch-sized controls, readable text) while still working on a PC.
+- To keep data, use localStorage only; it is provided and saved for this app. IndexedDB, cookies and sessionStorage are not available. Use localStorage.getItem/setItem, not property access.
+- The bottom-right corner (about 260px wide and 80px tall) is always covered by the "HG3 World" name tag and the "?" button. Keep important controls out of it, and do not recreate or hide them.
+- Keep existing features working unless the request asks to change them.
+- Text you add to the screen should be in the language of the request.
+
+Answer in exactly this format and nothing before it:
+=====BEGIN HG3 HTML=====
+<!doctype html>
+...the complete file...
+=====END HG3 HTML=====
+Then 1-3 short lines saying what you changed.`;
+
+const PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10] };   // USD per 1M tokens (input, output)
+let sdk = null;
+
+async function evolve() {
+  const request = $('req').value.trim();
+  if (!request || busy) return;
+  const apiKey = localStorage.getItem('hg3pocket.key');
+  if (!apiKey) { addLog(T('needKey'), 'error'); openSect('settings'); return; }
+  const model = localStorage.getItem('hg3pocket.model') || 'claude-opus-5-5';
+  log.textContent = '';
+  addLog('▶ ' + request, 'sys');
+  setBusy(true);
+  const progress = addLog(T('thinking'), 'tool');
+  const t0 = Date.now();
+  try {
+    sdk = sdk || (await import('https://esm.sh/@anthropic-ai/sdk@1.18.0')).default;
+    const client = new sdk({ apiKey, dangerouslyAllowBrowser: true });
+    const past = world.gens.slice(1).map((g, i) => `${i + 1}. ${g.request}`).join('\n') || '(none)';
+    const errs = $('senderr').checked && errors.length ? `\n\n[Errors currently occurring in the app]\n${errors.slice(-10).join('\n')}` : '';
+    const user = `[Past requests, oldest first]\n${past}\n\n[Current HTML]\n${world.gens[genNo()].html}${errs}\n\n[Request]\n${request}\n\nWrite the 1-3 line report in ${T('reportLang')}.`;
+
+    const stream = client.beta.messages.stream({
+      model, max_tokens: 64000,
+      output_config: { effort: 'medium' },
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      system: SYSTEM,
+      messages: [{ role: 'user', content: user }],
+    });
+    running = stream;
+    let n = 0;
+    stream.on('text', d => { n += d.length; progress.textContent = T('writing')(n); });
+    const msg = await stream.finalMessage();
+
+    const secs = Math.round((Date.now() - t0) / 1000);
+    const [pi, po] = PRICE[model] || PRICE['claude-opus-5-5'];
+    const u = msg.usage || {};
+    const cost = ((u.input_tokens || 0) * pi + (u.output_tokens || 0) * po) / 1e6;
+    addLog(`⏱ ${secs}s / ≈$${cost.toFixed(3)}`, 'tool');
+
+    if (msg.stop_reason === 'refusal') { addLog(T('refused'), 'error'); return; }
+    if (msg.stop_reason === 'max_tokens') { addLog(T('truncated'), 'error'); return; }
+    const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const a = text.indexOf('=====BEGIN HG3 HTML=====');
+    const b = text.lastIndexOf('=====END HG3 HTML=====');
+    if (a < 0 || b < a) { addLog(T('noHtml'), 'error'); return; }
+    const html = text.slice(a + 24, b).trim() + '\n';
+    const report = text.slice(b + 22).trim();
+    if (report) addLog(report);
+    world.gens.push({ html, request, at: Date.now() });
+    await putWorld(world);
+    addLog(T('evolved')(genNo()), 'sys');
+    $('req').value = '';
+    render();
+  } catch (e) {
+    if (e && (e.name === 'APIUserAbortError' || /abort/i.test(e.message || ''))) addLog(T('stopped'), 'error');
+    else { addLog(String(e && e.message || e), 'error'); addLog(T('failed'), 'error'); }
+  } finally {
+    running = null; setBusy(false);
+  }
+}
+
+// ---------- ワールド（名前を付けて保存・開く・新規・削除・書き出し） ----------
+function openSect(id) {
+  for (const s of ['histsect', 'worldsect', 'settings']) {
+    const el = $(s); el.style.display = s === id && el.style.display !== 'block' ? 'block' : 'none';
+  }
+  if ($('histsect').style.display === 'block') renderHist();
+  if ($('worldsect').style.display === 'block') renderWorlds();
+  if ($('settings').style.display === 'block') {
+    $('key').value = localStorage.getItem('hg3pocket.key') || '';
+    $('model').value = localStorage.getItem('hg3pocket.model') || 'claude-opus-5-5';
+  }
+}
+function renderHist() {
+  const h = $('hist'); h.innerHTML = '';
+  world.gens.forEach((g, i) => { const li = document.createElement('li'); li.textContent = i ? g.request : T('gen0'); h.appendChild(li); });
+}
+async function renderWorlds() {
+  const list = (await allWorlds()).sort((a, b) => b.updated - a.updated);
+  const ul = $('worldlist'); ul.innerHTML = '';
+  for (const w of list) {
+    const li = document.createElement('li'); if (w.id === world.id) li.className = 'cur';
+    const info = document.createElement('div'); info.className = 'w';
+    const b = document.createElement('b'); b.textContent = w.name || T('untitled');
+    const s = document.createElement('span'); s.textContent = `${T('gen')(w.gens.length - 1)} · ${T('updated')(new Date(w.updated))}`;
+    info.append(b, s);
+    const open = document.createElement('button'); open.className = 'small'; open.textContent = T('open');
+    open.disabled = busy || w.id === world.id;
+    open.onclick = () => switchTo(w);
+    const del = document.createElement('button'); del.className = 'small'; del.textContent = T('del');
+    del.disabled = busy;
+    del.onclick = async () => {
+      if (!confirm(T('delConfirm')(w.name || T('untitled')))) return;
+      await delWorld(w.id);
+      if (w.id === world.id) await switchTo(newWorld(), true); else renderWorlds();
+    };
+    li.append(info, open, del); ul.appendChild(li);
+  }
+}
+async function switchTo(w, isNew) {
+  world = w; await putWorld(world); localStorage.setItem(CUR_KEY, world.id);
+  log.textContent = ''; addLog(isNew ? T('created') : T('opened')(worldName()), 'sys');
+  render(); renderWorlds();
+}
+async function saveAs() {
+  if (!world.name) {
+    const n = (prompt(T('nameAsk'), '') || '').trim(); if (!n) return;
+    world.name = n; await putWorld(world);
+  } else {
+    const n = (prompt(T('nameAskCopy'), world.name) || '').trim(); if (!n) return;
+    if (n !== world.name) {
+      const copy = JSON.parse(JSON.stringify(world));
+      copy.id = newWorld().id; copy.name = n;
+      world = copy; await putWorld(world); localStorage.setItem(CUR_KEY, world.id);
+    }
+  }
+  addLog(T('savedAs')(world.name), 'sys'); refreshName();
+  if ($('worldsect').style.display === 'block') renderWorlds();
+}
+function exportHtml() {
+  const blob = new Blob([world.gens[genNo()].html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${(world.name || 'hg3world').replace(/[\\/:*?"<>|]+/g, '_')}-gen${genNo()}.html`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ---------- ボタン ----------
+q.onclick = () => { panel.classList.toggle('open'); };
+$('name').onclick = () => { if (!panel.classList.contains('open')) panel.classList.add('open'); openSect('worldsect'); };
+$('lang').onclick = () => { lang = lang === 'en' ? 'ja' : 'en'; applyLang(); render(); };
+$('req').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) evolve(); });
+$('go').onclick = evolve;
+$('cancel').onclick = () => { if (running) running.abort(); };
+$('undo').onclick = async () => {
+  if (genNo() === 0) { addLog(T('noMore'), 'error'); return; }
+  if (!confirm(T('undoConfirm'))) return;
+  world.gens.pop(); await putWorld(world); render();
+  if ($('histsect').style.display === 'block') renderHist();
+};
+$('histbtn').onclick = () => openSect('histsect');
+$('worldsbtn').onclick = () => openSect('worldsect');
+$('setbtn').onclick = () => openSect('settings');
+$('newworld').onclick = () => switchTo(newWorld(), true);
+$('saveas').onclick = saveAs;
+$('export').onclick = exportHtml;
+$('savekey').onclick = () => {
+  const k = $('key').value.trim();
+  if (k) localStorage.setItem('hg3pocket.key', k); else localStorage.removeItem('hg3pocket.key');
+  localStorage.setItem('hg3pocket.model', $('model').value);
+  addLog(T('saved'), 'sys');
+};
+$('forget').onclick = () => { localStorage.removeItem('hg3pocket.key'); $('key').value = ''; addLog(T('saved'), 'sys'); };
+
+applyLang();
+render();
+</script>
+</body>
+</html>

@@ -41,6 +41,46 @@ function commitIfChanged(msg) {
   return true;
 }
 
+// ---------- ワールド（名前を付けて保存したアプリ） ----------
+// worlds/<名前>/ に app/ を世代（git）ごとコピーして保存する。
+// いま開いているワールドの名前は app/.git/hg3world-name に記録（アプリ本体からは見えない場所）
+const WORLDS = path.join(ROOT, 'worlds');
+const NAME_FILE = () => path.join(APP, '.git', 'hg3world-name');
+function currentName() {
+  try { return fs.readFileSync(NAME_FILE(), 'utf8').trim() || null; } catch { return null; }
+}
+function cleanName(n) {
+  if (typeof n !== 'string') return null;
+  n = n.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 60);
+  return n || null;
+}
+function worldDir(name) { return path.join(WORLDS, name); }
+function saveWorld(name) {
+  fs.mkdirSync(WORLDS, { recursive: true });
+  fs.writeFileSync(NAME_FILE(), name);
+  fs.rmSync(worldDir(name), { recursive: true, force: true });
+  fs.cpSync(APP, worldDir(name), { recursive: true });
+}
+function autoSave() { const n = currentName(); if (n) saveWorld(n); }
+function listWorlds() {
+  if (!fs.existsSync(WORLDS)) return [];
+  return fs.readdirSync(WORLDS, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => {
+    const dir = worldDir(d.name);
+    let gen = 0, updated = 0;
+    try {
+      gen = Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim()) - 1;
+      updated = Number(execFileSync('git', ['log', '-1', '--format=%ct'], { cwd: dir, encoding: 'utf8' }).trim()) * 1000;
+    } catch {}
+    return { name: d.name, generation: gen, updated };
+  }).sort((a, b) => b.updated - a.updated);
+}
+function replaceApp(fromDir) {          // fromDir が null なら雛形から新しい第0世代
+  fs.rmSync(APP, { recursive: true, force: true });
+  if (fromDir) fs.cpSync(fromDir, APP, { recursive: true });
+  ensureRepo();
+}
+function worldState() { return { generation: generation(), name: currentName() }; }
+
 // ---------- SSE（進行状況をブラウザへ流す） ----------
 const clients = new Set();
 function send(event, data) {
@@ -114,14 +154,15 @@ function evolve(request, errors, lang) {
       if (code !== 0) {            // 失敗・中止 → 書きかけを捨てて元の世代に戻す
         git('reset', '-q', '--hard', 'HEAD');
         git('clean', '-q', '-fd');
-        send('done', { ok: false, changed: false, generation: generation() });
+        send('done', { ok: false, changed: false, ...worldState() });
         return;
       }
       const when = new Date().toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-US');
       fs.appendFileSync(path.join(APP, 'HISTORY.md'), `\n- ${when}: ${request.replace(/\n/g, ' ')}\n`);
       changed = commitIfChanged(request.slice(0, 200));
+      if (changed) autoSave();     // 名前のあるワールドは進化のたびに保存
     } catch (e) { send('log', { text: 'git: ' + e.message, error: true }); }
-    send('done', { ok: code === 0, changed, generation: generation() });
+    send('done', { ok: code === 0, changed, ...worldState() });
   });
 }
 
@@ -164,7 +205,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-    res.write(`event: hello\ndata: ${JSON.stringify({ generation: generation(), running: !!running })}\n\n`);
+    res.write(`event: hello\ndata: ${JSON.stringify({ ...worldState(), running: !!running })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
@@ -191,8 +232,38 @@ const server = http.createServer(async (req, res) => {
     if (running) return json(res, 409, { code: 'busy', error: 'Evolution is in progress' });
     if (generation() === 0) return json(res, 400, { code: 'noMore', error: 'Cannot go back any further' });
     git('reset', '-q', '--hard', 'HEAD~1');
-    send('done', { ok: true, changed: true, generation: generation(), undo: true });
+    autoSave();
+    send('done', { ok: true, changed: true, ...worldState(), undo: true });
     return json(res, 200, { ok: true });
+  }
+
+  // ---- ワールド：一覧・名前を付けて保存・開く・新規・削除 ----
+  if (p === '/worlds') return json(res, 200, { current: currentName(), worlds: listWorlds() });
+
+  if (p.startsWith('/worlds/') && req.method === 'POST') {
+    if (running) return json(res, 409, { code: 'busy', error: 'Evolution is in progress' });
+    const body = (await readBody(req)) || {};
+    const action = p.slice(8);
+    try {
+      if (action === 'new') {
+        autoSave(); replaceApp(null);
+      } else {
+        const name = cleanName(body.name);
+        if (!name) return json(res, 400, { code: 'badName', error: 'Invalid name' });
+        if (action === 'save') {
+          saveWorld(name);
+        } else if (action === 'open') {
+          if (!fs.existsSync(worldDir(name))) return json(res, 404, { code: 'noWorld', error: 'No such world' });
+          autoSave(); replaceApp(worldDir(name)); fs.writeFileSync(NAME_FILE(), name);
+        } else if (action === 'delete') {
+          fs.rmSync(worldDir(name), { recursive: true, force: true });
+          if (currentName() === name) fs.rmSync(NAME_FILE(), { force: true });   // 開いている分は無名で残る
+        } else { res.writeHead(404); return res.end('not found'); }
+      }
+    } catch (e) { return json(res, 500, { code: 'fsError', error: e.message }); }
+    send('world', worldState());
+    if (action === 'new' || action === 'open') send('done', { ok: true, changed: true, ...worldState(), switched: true });
+    return json(res, 200, { ok: true, ...worldState() });
   }
 
   if (p === '/history') {

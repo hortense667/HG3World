@@ -14,6 +14,24 @@ The screen is in English by default. Press the **日本語 / English** button at
 
 Write your requests in either language. Claude Code reports back in the language of the screen, and text added to the app follows the language of your request.
 
+## Phone version (HG3 World Pocket)
+
+`pocket/` is a version that runs entirely in a phone's browser, so you can grow apps on the train. It does not use Claude Code or your PC: the page calls the Claude API directly.
+
+- Open https://hortense667.github.io/HG3World/pocket/ on your phone (or open `pocket/index.html` from any web server). "Add to Home Screen" makes it feel like an app.
+- In "?" → **Settings**, enter your Anthropic API key. Get one at [platform.claude.com](https://platform.claude.com/). The key is stored only in that browser and is sent only to api.anthropic.com. API usage is billed separately from a Claude plan; one evolution usually costs a few cents (shown in the log after each run).
+- Choose the model: Claude Opus 5.5 (default, most capable) or Claude Sonnet 5.5 (faster and cheaper).
+- Your apps, their generations, and the data they save stay in the phone's browser. **Export** downloads the current generation as a single HTML file.
+- Each app runs in a sandboxed frame, so it cannot read your API key. Its `localStorage` is kept separately for each world.
+
+## Worlds: save under a name
+
+Both versions can keep several apps ("worlds") side by side.
+
+- **Save as…** gives the current world a name. From then on it is saved automatically every time it evolves or you undo.
+- **Worlds** lists the saved worlds: **Open** switches to one, **Delete** removes it, **+ New world** starts again from Generation 0. The name tag shows the name of the world you are in.
+- On the PC, worlds are stored in the `worlds/` folder (one folder per world, with its whole generation history). On the phone, they are stored in the browser.
+
 ## Requirements
 
 - [Node.js](https://nodejs.org/) 18 or later (no extra packages needed)
@@ -47,6 +65,8 @@ To use another port, run e.g. `PORT=4000 node server.js`.
 ```
 shell.html   The "shell" that never evolves: name tag, "?", input panel, log, undo, lineage
 template/    Template for Generation 0 (copied to app/ on first start)
+pocket/      Phone version (a single static page that calls the Claude API)
+worlds/      Worlds saved under a name (created locally only)
 app/         The evolving body (created locally only; not included in the distribution)
   index.html   Entry point, shown in an iframe inside the shell
   CLAUDE.md    Rules for the Claude Code that gets called
