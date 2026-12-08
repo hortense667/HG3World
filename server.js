@@ -1,5 +1,6 @@
-// HG3ワールド — 自分で自分を書き換えて進化するアプリのローカルサーバ（依存パッケージなし）
-// 起動: node server.js  → http://localhost:3939/
+// HG3 World (HG3ワールド) — local server for an app that rewrites itself to evolve. No dependencies.
+// 自分で自分を書き換えて進化するアプリのローカルサーバ（依存パッケージなし）
+// Start / 起動: node server.js  → http://localhost:3939/
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -29,7 +30,7 @@ function ensureRepo() {
     git('init', '-q');
     git('config', 'core.autocrlf', 'false');
     git('add', '-A');
-    git('commit', '-q', '-m', '第0世代（はじまり）');
+    git('commit', '-q', '-m', 'Generation 0 (the beginning)');
   }
 }
 function generation() { return Number(git('rev-list', '--count', 'HEAD')) - 1; }
@@ -56,11 +57,27 @@ function describeTool(t) {
   return `🔧 ${t.name} ${f}`.trim();
 }
 
-function evolve(request, errors) {
-  let prompt = `次の要求に従って、このフォルダのアプリを進化させてください。\n\n【要求】\n${request}\n`;
+// 注文の言語（画面の言語）に合わせて Claude Code への依頼文を作る
+const PROMPTS = {
+  en: {
+    intro: 'Evolve the app in this folder according to the following request.',
+    request: '[Request]', errors: '[For reference: errors currently occurring in the app]',
+    report: 'When you are done, report what you changed in 1-3 lines, in English.',
+  },
+  ja: {
+    intro: '次の要求に従って、このフォルダのアプリを進化させてください。',
+    request: '【要求】', errors: '【参考：現在のアプリで発生しているエラー】',
+    report: '作業が終わったら、何を変えたかを日本語で 1〜3 行で報告してください。',
+  },
+};
+
+function evolve(request, errors, lang) {
+  const P = PROMPTS[lang] || PROMPTS.en;
+  let prompt = `${P.intro}\n\n${P.request}\n${request}\n`;
   if (errors && errors.length) {
-    prompt += `\n【参考：現在のアプリで発生しているエラー】\n${errors.slice(-10).join('\n')}\n`;
+    prompt += `\n${P.errors}\n${errors.slice(-10).join('\n')}\n`;
   }
+  prompt += `\n${P.report}\n`;
 
   const args = ['-p', '--output-format', 'stream-json', '--verbose',
     '--permission-mode', 'acceptEdits',
@@ -85,7 +102,7 @@ function evolve(request, errors) {
         }
       } else if (ev.type === 'result') {
         const cost = ev.total_cost_usd != null ? ` / $${ev.total_cost_usd.toFixed(3)}` : '';
-        send('log', { text: `⏱ ${Math.round((ev.duration_ms || 0) / 1000)}秒${cost}`, tool: true });
+        send('log', { text: `⏱ ${Math.round((ev.duration_ms || 0) / 1000)}s${cost}`, tool: true });
       }
     }
   });
@@ -100,8 +117,8 @@ function evolve(request, errors) {
         send('done', { ok: false, changed: false, generation: generation() });
         return;
       }
-      fs.appendFileSync(path.join(APP, 'HISTORY.md'),
-        `\n- ${new Date().toLocaleString('ja-JP')}：${request.replace(/\n/g, ' ')}\n`);
+      const when = new Date().toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-US');
+      fs.appendFileSync(path.join(APP, 'HISTORY.md'), `\n- ${when}: ${request.replace(/\n/g, ' ')}\n`);
       changed = commitIfChanged(request.slice(0, 200));
     } catch (e) { send('log', { text: 'git: ' + e.message, error: true }); }
     send('done', { ok: code === 0, changed, generation: generation() });
@@ -154,12 +171,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (p === '/evolve' && req.method === 'POST') {
-    if (running) return json(res, 409, { error: '進化の途中です' });
+    if (running) return json(res, 409, { code: 'busy', error: 'Evolution is in progress' });
     const body = await readBody(req);
-    if (!body) return json(res, 400, { error: '要求を読み取れませんでした' });
-    const { request, errors } = body;
-    if (typeof request !== 'string' || !request.trim()) return json(res, 400, { error: '要求が空です' });
-    evolve(request.trim(), errors);
+    if (!body) return json(res, 400, { code: 'unreadable', error: 'Could not read the request' });
+    const { request, errors, lang } = body;
+    if (typeof request !== 'string' || !request.trim()) return json(res, 400, { code: 'empty', error: 'The request is empty' });
+    evolve(request.trim(), errors, lang === 'ja' ? 'ja' : 'en');
     return json(res, 202, { ok: true });
   }
 
@@ -171,8 +188,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (p === '/undo' && req.method === 'POST') {
-    if (running) return json(res, 409, { error: '進化の途中です' });
-    if (generation() === 0) return json(res, 400, { error: 'これ以上戻れません' });
+    if (running) return json(res, 409, { code: 'busy', error: 'Evolution is in progress' });
+    if (generation() === 0) return json(res, 400, { code: 'noMore', error: 'Cannot go back any further' });
     git('reset', '-q', '--hard', 'HEAD~1');
     send('done', { ok: true, changed: true, generation: generation(), undo: true });
     return json(res, 200, { ok: true });
@@ -187,5 +204,5 @@ const server = http.createServer(async (req, res) => {
 
 ensureRepo();
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`HG3ワールド: http://localhost:${PORT}/  （第${generation()}世代）`);
+  console.log(`HG3 World / HG3ワールド: http://localhost:${PORT}/  (Gen ${generation()})`);
 });

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HG3ワールド</title>
+<title>HG3 World</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Yu Gothic UI", sans-serif; }
   #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -43,6 +43,10 @@
   #panel.open { display: flex; }
   #panel h1 { margin: 0; font-size: 14px; font-weight: 700; }
   #panel h1 small { font-weight: 400; color: #888; margin-left: 6px; }
+  .head { display: flex; align-items: baseline; gap: 8px; }
+  .head h1 { flex: 1; }
+  #lang { padding: 2px 8px; border-radius: 6px; border: 1px solid #ccc; background: #f6f6f6;
+    font: 12px system-ui, "Yu Gothic UI", sans-serif; cursor: pointer; white-space: nowrap; }
   #req { width: 100%; box-sizing: border-box; min-height: 80px; resize: vertical; padding: 8px;
     border: 1px solid #ccc; border-radius: 8px; font: inherit; }
   .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -61,19 +65,22 @@
 <body>
 <iframe id="app" src="/app/index.html"></iframe>
 
-<button id="name" title="これまでの系譜">HG3ワールド<b id="genname">第0世代</b></button>
-<button id="q" title="HG3ワールドを進化させる">？<span class="err" id="errdot"></span></button>
+<button id="name" data-i18n-title="lineageTitle"><span id="appname">HG3 World</span><b id="genname"></b></button>
+<button id="q" data-i18n-title="qTitle">?<span class="err" id="errdot"></span></button>
 
 <div id="panel">
-  <h1>HG3ワールドをどう進化させますか？<small id="genlabel"></small></h1>
-  <textarea id="req" placeholder="例：メモ帳にして。書いた内容はブラウザに保存されるように"></textarea>
-  <label id="errs"><input type="checkbox" id="senderr" checked> 発生中のエラー（<span id="errn">0</span>件）も伝えて直してもらう</label>
+  <div class="head">
+    <h1><span data-i18n="ask"></span><small id="genlabel"></small></h1>
+    <button id="lang" title="Language / 言語"></button>
+  </div>
+  <textarea id="req" data-i18n-ph="placeholder"></textarea>
+  <label id="errs"><input type="checkbox" id="senderr" checked> <span data-i18n="errA"></span><span id="errn">0</span><span data-i18n="errB"></span></label>
   <div class="row">
-    <button class="primary" id="go">進化させる（Ctrl+Enter）</button>
-    <button id="cancel" disabled>中止</button>
+    <button class="primary" id="go" data-i18n="go"></button>
+    <button id="cancel" disabled data-i18n="cancel"></button>
     <span class="spacer"></span>
-    <button id="undo" title="ひとつ前の世代に戻す">↶ 戻す</button>
-    <button id="histbtn">系譜</button>
+    <button id="undo" data-i18n="undo" data-i18n-title="undoTitle"></button>
+    <button id="histbtn" data-i18n="lineage"></button>
   </div>
   <ol id="hist" start="0"></ol>
   <pre id="log"></pre>
@@ -82,7 +89,66 @@
 <script>
 const $ = id => document.getElementById(id);
 const frame = $('app'), q = $('q'), panel = $('panel'), log = $('log');
-let busy = false, errors = [];
+let busy = false, errors = [], gen = 0;
+
+// --- 言語（English / 日本語）。?lang=ja で指定、選んだ言語はブラウザに記憶 ---
+const I18N = {
+  en: {
+    name: 'HG3 World', q: '?', gen: n => `Gen ${n}`, now: n => `now Gen ${n}`,
+    lineageTitle: 'Lineage so far', qTitle: 'Evolve HG3 World',
+    ask: 'How should HG3 World evolve?',
+    placeholder: 'e.g. Make it a notepad. Save what I write in the browser.',
+    errA: 'Also send the current errors (', errB: ') and ask to fix them',
+    go: 'Evolve (Ctrl+Enter)', cancel: 'Stop', undo: '↶ Undo', undoTitle: 'Go back one generation',
+    lineage: 'Lineage', undoConfirm: 'Go back one generation?',
+    undone: n => `↶ Back to Gen ${n}`, evolved: n => `✔ Now Gen ${n}`,
+    unchanged: '(No changes were made)', failed: '✖ Stopped before finishing',
+    gen0: 'Generation 0 (the beginning)', langBtn: '日本語',
+    busy: 'Evolution is in progress', unreadable: 'Could not read the request',
+    empty: 'The request is empty', noMore: 'Cannot go back any further',
+  },
+  ja: {
+    name: 'HG3ワールド', q: '？', gen: n => `第${n}世代`, now: n => `いま第${n}世代`,
+    lineageTitle: 'これまでの系譜', qTitle: 'HG3ワールドを進化させる',
+    ask: 'HG3ワールドをどう進化させますか？',
+    placeholder: '例：メモ帳にして。書いた内容はブラウザに保存されるように',
+    errA: '発生中のエラー（', errB: '件）も伝えて直してもらう',
+    go: '進化させる（Ctrl+Enter）', cancel: '中止', undo: '↶ 戻す', undoTitle: 'ひとつ前の世代に戻す',
+    lineage: '系譜', undoConfirm: 'ひとつ前の世代に戻しますか？',
+    undone: n => `↶ 第${n}世代に戻しました`, evolved: n => `✔ 第${n}世代になりました`,
+    unchanged: '（変更はありませんでした）', failed: '✖ 途中で止まりました',
+    gen0: '第0世代（はじまり）', langBtn: 'English',
+    busy: '進化の途中です', unreadable: '要求を読み取れませんでした',
+    empty: '要求が空です', noMore: 'これ以上戻れません',
+  },
+};
+const LANG_KEY = 'hg3world.lang';
+let lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem(LANG_KEY) || 'en';
+if (!I18N[lang]) lang = 'en';
+if (location.search) history.replaceState(null, '', location.pathname);
+const T = k => I18N[lang][k];
+
+function applyLang() {
+  localStorage.setItem(LANG_KEY, lang);
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = T(el.dataset.i18nTitle);
+  for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = T(el.dataset.i18nPh);
+  $('appname').textContent = T('name');
+  q.firstChild.textContent = T('q');
+  $('lang').textContent = T('langBtn');
+  setGen(gen); setTitle();
+  $('hist').style.display = 'none';
+}
+function setTitle() {
+  let t = '';
+  try { t = frame.contentWindow.document.title; } catch (e) {}
+  document.title = t ? `${T('name')} ─ ${t}` : T('name');
+}
+// サーバーからのエラーはコードで届くので、いまの言語で表示する
+async function errorText(r) {
+  try { const j = await r.json(); return T(j.code) || j.error; } catch (e) { return r.statusText; }
+}
 
 function addLog(text, cls) {
   const s = document.createElement('div');
@@ -91,7 +157,7 @@ function addLog(text, cls) {
   log.appendChild(s);
   log.scrollTop = log.scrollHeight;
 }
-function setGen(n) { $('genname').textContent = `第${n}世代`; $('genlabel').textContent = `いま第${n}世代`; }
+function setGen(n) { gen = n; $('genname').textContent = T('gen')(n); $('genlabel').textContent = T('now')(n); }
 function setBusy(b) {
   busy = b; q.classList.toggle('busy', b);
   $('go').disabled = b; $('undo').disabled = b; $('cancel').disabled = !b; $('req').disabled = b;
@@ -107,8 +173,7 @@ frame.addEventListener('load', () => {
   errors = []; showErrors();
   const w = frame.contentWindow;
   try {
-    const t = w.document.title;
-    document.title = t ? `HG3ワールド ─ ${t}` : 'HG3ワールド';
+    setTitle();
     w.addEventListener('error', e => { errors.push(`${e.message} (${(e.filename||'').split('/').pop()}:${e.lineno})`); showErrors(); });
     w.addEventListener('unhandledrejection', e => { errors.push('Promise: ' + (e.reason?.message || e.reason)); showErrors(); });
     const ce = w.console.error.bind(w.console);
@@ -125,28 +190,31 @@ $('go').onclick = async () => {
   const request = $('req').value.trim();
   if (!request || busy) return;
   log.textContent = '';
-  const body = { request, errors: $('senderr').checked ? errors : [] };
+  const body = { request, lang, errors: $('senderr').checked ? errors : [] };
   const r = await fetch('/evolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) addLog((await r.json()).error, 'error');
+  if (!r.ok) addLog(await errorText(r), 'error');
 };
 $('cancel').onclick = () => fetch('/cancel', { method: 'POST' });
 $('undo').onclick = async () => {
-  if (!confirm('ひとつ前の世代に戻しますか？')) return;
+  if (!confirm(T('undoConfirm'))) return;
   const r = await fetch('/undo', { method: 'POST' });
-  if (!r.ok) addLog((await r.json()).error, 'error');
+  if (!r.ok) addLog(await errorText(r), 'error');
 };
 $('name').onclick = () => {
   if (!panel.classList.contains('open')) q.click();
   if ($('hist').style.display !== 'block') $('histbtn').click();
 };
+$('lang').onclick = () => { lang = lang === 'en' ? 'ja' : 'en'; applyLang(); reloadApp(); };
 $('histbtn').onclick = async () => {
   const h = $('hist');
   if (h.style.display === 'block') { h.style.display = 'none'; return; }
   const { log: lines } = await (await fetch('/history')).json();
   h.innerHTML = '';
-  for (const l of lines) { const li = document.createElement('li'); li.textContent = l; h.appendChild(li); }
+  lines.forEach((l, i) => { if (i === 0) l = T('gen0'); const li = document.createElement('li'); li.textContent = l; h.appendChild(li); });
   h.style.display = 'block';
 };
+
+applyLang();
 
 // --- サーバからの進行状況 ---
 const es = new EventSource('/events');
@@ -156,8 +224,8 @@ es.addEventListener('log', e => { const d = JSON.parse(e.data); addLog(d.text, d
 es.addEventListener('done', e => {
   const d = JSON.parse(e.data);
   setBusy(false); setGen(d.generation);
-  if (d.undo) addLog(`↶ 第${d.generation}世代に戻しました`, 'sys');
-  else addLog(d.ok ? (d.changed ? `✔ 第${d.generation}世代になりました` : '（変更はありませんでした）') : '✖ 途中で止まりました', d.ok ? 'sys' : 'error');
+  if (d.undo) addLog(T('undone')(d.generation), 'sys');
+  else addLog(d.ok ? (d.changed ? T('evolved')(d.generation) : T('unchanged')) : T('failed'), d.ok ? 'sys' : 'error');
   if (d.ok && !d.undo) $('req').value = '';
   reloadApp();
 });

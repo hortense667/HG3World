@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>第0世代</title>
+<title>Gen 0</title>
 <style>
   html, body { height: 100%; margin: 0; }
   body { display: grid; place-items: center; background: #fafaf7; color: #999;
@@ -12,6 +12,14 @@
 </style>
 </head>
 <body>
-  <p>まだ何もない。<br>右下の「？」から、どうなってほしいかを伝えてください。</p>
+  <p id="msg">Nothing here yet.<br>Use the “?” at the bottom right to say what you want this to become.</p>
+<script>
+  // The outer shell remembers the chosen language (English / 日本語)
+  if (localStorage.getItem('hg3world.lang') === 'ja') {
+    document.documentElement.lang = 'ja';
+    document.title = '第0世代';
+    document.getElementById('msg').innerHTML = 'まだ何もない。<br>右下の「？」から、どうなってほしいかを伝えてください。';
+  }
+</script>
 </body>
 </html>

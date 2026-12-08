@@ -1,4 +1,4 @@
-# 手元で進化させたアプリ本体（世代の記録を含む）は配布しない
+# Evolved app body (incl. generation history) is local only / 手元で進化させたアプリ本体（世代の記録を含む）は配布しない
 app/
 node_modules/
 *.log

@@ -1,78 +1,86 @@
-# HG3ワールド
+# HG3 World
 
-自分で自分を書き換えて進化するアプリです。
+**English** | [日本語](README.ja.md)
 
-最初の画面には「まだ何もない。」と、右下の「HG3ワールド」の名札と「？」ボタンしかありません。「？」を押して「こうなってほしい」と書くと、Claude Code がアプリ本体を書き換え、画面が読み直されて次の世代が現れます。名札と「？」は何世代進化しても消えないので、そのまま注文を重ねていけます。
+An app that rewrites itself to evolve.
 
-HG3BJ Lab. の [HG3ワード](https://github.com/hortense667/HG3Word) の兄弟分です。
+At first the screen shows only "Nothing here yet.", the "HG3 World" name tag at the bottom right, and a "?" button. Press "?", write what you want it to become, and Claude Code rewrites the app; the screen reloads and the next generation appears. The name tag and the "?" never disappear, however many generations pass, so you can keep placing requests.
 
-## 必要なもの
+A sibling of [HG3 Word](https://github.com/hortense667/HG3Word) from HG3BJ Lab.
 
-- [Node.js](https://nodejs.org/) 18 以降（追加のパッケージは不要）
-- [Claude Code](https://docs.claude.com/en/docs/claude-code/overview)（`claude` コマンドが使え、ログイン済みであること）
+## Language
+
+The screen is in English by default. Press the **日本語 / English** button at the top right of the "?" panel to switch; your choice is remembered in the browser. You can also open `http://localhost:3939/?lang=ja` (or `?lang=en`).
+
+Write your requests in either language. Claude Code reports back in the language of the screen, and text added to the app follows the language of your request.
+
+## Requirements
+
+- [Node.js](https://nodejs.org/) 18 or later (no extra packages needed)
+- [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) (the `claude` command must work and be logged in)
 - [Git](https://git-scm.com/)
 
-進化のたびに Claude Code を1回呼び出します。ご自分の Claude のプラン（またはAPI）の利用枠・料金を使います。小さな注文なら1回あたり10秒前後です。
+Each evolution calls Claude Code once, using your own Claude plan (or API) quota and charges. A small request takes about 10 seconds.
 
-## 起動
+## Start
 
-Windows は `start.bat` をダブルクリックします。ブラウザーで http://localhost:3939/ が開きます。
+On Windows, double-click `start.bat`. The browser opens http://localhost:3939/.
 
-Mac・Linux はこのフォルダーで次を実行し、ブラウザーで http://localhost:3939/ を開きます。
+On Mac or Linux, run the following in this folder and open http://localhost:3939/ in your browser.
 
 ```
 node server.js
 ```
 
-ポートを変えるときは `PORT=4000 node server.js` のように指定します。
+To use another port, run e.g. `PORT=4000 node server.js`.
 
-## 使い方
+## How to use
 
-- 「？」→ 注文を書く → 「進化させる」（Ctrl+Enter）。下の黒い欄に Claude Code の作業のようすが流れ、終わると画面が新しい世代に入れ替わります。
-- 「↶ 戻す」でひとつ前の世代に戻ります。
-- 名札または「系譜」で、第0世代からの注文の一覧を見られます。
-- アプリで JavaScript のエラーが出ると「？」に橙の点がつきます。次の注文にエラーの内容を添えて、直してもらえます。
-- 進化中は「中止」で止められます。失敗や中止のときは書きかけを捨てて、元の世代のままになります。
+- "?" → write a request → "Evolve" (Ctrl+Enter). Claude Code's progress streams into the black area below; when it finishes, the screen switches to the new generation.
+- "↶ Undo" goes back one generation.
+- The name tag or "Lineage" shows the list of requests since Generation 0.
+- When the app throws a JavaScript error, an orange dot appears on the "?". The error can be attached to your next request so it gets fixed.
+- "Stop" cancels an evolution in progress. On failure or cancellation, the half-written changes are discarded and the current generation stays as it was.
 
-## しくみ
+## How it works
 
 ```
-shell.html   進化しない「殻」。名札・「？」・入力窓・ログ・戻す・系譜
-template/    第0世代の雛形（最初の起動で app/ にコピーされる）
-app/         進化する本体（手元にだけ作られる。配布物には含まれない）
-  index.html   入口。殻の中の iframe に表示される
-  CLAUDE.md    呼ばれた Claude Code への約束事
-  HISTORY.md   これまでの注文（自動で追記）
-server.js    ローカルサーバー。注文を受けると app/ で `claude -p` を実行し、
-             経過をブラウザーに流し、終わったら git に1世代として記録する
+shell.html   The "shell" that never evolves: name tag, "?", input panel, log, undo, lineage
+template/    Template for Generation 0 (copied to app/ on first start)
+app/         The evolving body (created locally only; not included in the distribution)
+  index.html   Entry point, shown in an iframe inside the shell
+  CLAUDE.md    Rules for the Claude Code that gets called
+  HISTORY.md   Past requests (appended automatically)
+server.js    Local server. On a request it runs `claude -p` in app/,
+             streams progress to the browser, and records the result as one generation in git
 ```
 
-- 世代は `app/` の中の git の履歴そのものです。
-- Claude Code に許しているのは `app/` の中のファイルの読み書きだけです（コマンドの実行はさせません）。
-- サーバーは 127.0.0.1 でだけ待ち受けます。自分のパソコンからしか開けません。
-- 進化したアプリのデータは、ブラウザーの localStorage などに保存されます。
+- The generations are simply the git history inside `app/`.
+- Claude Code is only allowed to read and write files inside `app/` (it is not allowed to run commands).
+- The server listens on 127.0.0.1 only, so it can be opened only from your own computer.
+- Data of the evolved app is stored in the browser's localStorage and the like.
 
-## はじめからやり直す
+## Start over
 
-サーバーを止めて `app/` フォルダーを削除し、もう一度起動すると第0世代から始まります。今の世代を残したいときは、`app/` を別の名前に変えておきます。
+Stop the server, delete the `app/` folder, and start again: you begin from Generation 0. To keep the current generations, rename `app/` instead.
 
-## ライセンス
+## License
 
-本配布物に含まれるHG3ワールド本体、ソースコード、付属ドキュメントには「HG3ワールド利用許諾」が適用されます。内容は [HG3ワード](https://github.com/hortense667/HG3Word) と同じです。
+The "HG3 World License" applies to HG3 World itself, its source code, and the accompanying documents in this distribution. Its terms are the same as [HG3 Word](https://github.com/hortense667/HG3Word).
 
-- 個人でも法人でも、無料で使えます。HG3ワールドで進化させたアプリなどの成果物の公開、販売、有料配信に、HG3BJ Lab.の許可やクレジット表示は不要です。
-- ソフトの改変と無償での再配布ができます。配布時には著作権表示と利用許諾の全文を同梱し、改変版にはその旨を明示してください。
-- **HG3ワールド本体や改変版を有料で配布する場合は、事前に著作権者の許可が必要です。** 無償で入手できるソフトの導入支援や講習に料金を設定することは自由です。
+- Free to use for individuals and companies. Publishing, selling, or distributing for a fee anything you make with HG3 World (such as evolved apps) needs no permission from or credit to HG3BJ Lab.
+- You may modify the software and redistribute it free of charge. When distributing, include the copyright notice and the full license text, and clearly state if it is a modified version.
+- **Distributing HG3 World or a modified version for a fee requires prior permission from the copyright holder.** You are free to charge for installation support or lessons for software that can be obtained free of charge.
 
-全文は [LICENSE](LICENSE) をご覧ください。Claude Code、Node.js、Git は同梱していません。それぞれの提供者の利用規約・ライセンス・料金が適用されます。
+See [LICENSE](LICENSE) (Japanese, authoritative) and [LICENSE.en.md](LICENSE.en.md) (English reference translation). Claude Code, Node.js, and Git are not bundled; their providers' terms, licenses, and fees apply.
 
-## サポートについて
+## Support
 
-HG3ワールドは作者が仕事の合間に作っている実験的なソフトです。GitHubでの不具合報告やご要望は歓迎します。個別のお問い合わせへの返信やプルリクエストの確認に時間がかかることがあり、すべてのご相談や修正依頼には対応できない場合があります。
+HG3 World is an experimental piece of software the author makes between other work. Bug reports and requests on GitHub are welcome. Replies to individual inquiries and reviews of pull requests may take time, and not every consultation or fix request can be handled.
 
-本ソフトは現状のまま提供しています。AIにプログラムを書き換えさせるソフトなので、進化の結果どう動くかは保証できません。使用または使用不能によりデータが失われる、外部サービスの料金が発生するなどの損害が生じた場合、作者は、法令により責任を負う場合を除き、補償いたしません。
+This software is provided as is. Because it lets AI rewrite a program, the author cannot guarantee how it will behave after evolving. Except where liable by law, the author will not compensate for any damage, such as lost data or charges from external services, arising from the use of or inability to use the software.
 
-## クレジット・お問い合わせ
+## Credits / Contact
 
 © 2026 Satoshi Endo, HG3BJ Lab.  
-有料配布のご相談は [遠藤諭（X）](https://x.com/hortense667) まで。
+For permission to distribute for a fee, contact [Satoshi Endo (X)](https://x.com/hortense667).
