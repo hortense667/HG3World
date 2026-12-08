@@ -4,13 +4,15 @@
 
 An app that rewrites itself to evolve.
 
-At first the screen shows only "Nothing here yet.", the "HG3 World" name tag at the bottom right, and a "?" button. Press "?", write what you want it to become, and Claude Code rewrites the app; the screen reloads and the next generation appears. The name tag and the "?" never disappear, however many generations pass, so you can keep placing requests.
+At first the screen shows only "Nothing here yet." and a small "?" peeking out at the right edge of the window. Move the pointer there and the "?" comes out with the "HG3 World" name tag. Press "?", write what you want it to become, and Claude Code rewrites the app; the screen reloads and the next generation appears. The "?" never disappears, however many generations pass, so you can keep placing requests.
+
+The "?" is [HG3 Evolve](https://github.com/hortense667/HG3Evolve), the engine that gives any app this button.
 
 A sibling of [HG3 Word](https://github.com/hortense667/HG3Word) from HG3BJ Lab.
 
 ## Language
 
-The screen is in English by default. Press the **日本語 / English** button at the top right of the "?" panel to switch; your choice is remembered in the browser. You can also open `http://localhost:3939/?lang=ja` (or `?lang=en`).
+The screen is in English by default. Press **日本語** (or **English**) at the top right of the "?" panel to switch; your choice is remembered in the browser. You can also open `http://localhost:3939/?lang=ja` (or `?lang=en`).
 
 Write your requests in either language. Claude Code reports back in the language of the screen, and text added to the app follows the language of your request.
 
@@ -29,28 +31,22 @@ Write your requests in either language. Claude Code reports back in the language
 Both versions can keep several apps ("worlds") side by side.
 
 - **Save as…** gives the current world a name. From then on it is saved automatically every time it evolves or you undo.
-- **Worlds** lists the saved worlds: **Open** switches to one, **Delete** removes it, **+ New world** starts again from Generation 0. The name tag shows the name of the world you are in.
+- **Worlds** lists the saved worlds: **Open** switches to one, **Delete** removes it, **+ New** starts again from Generation 0. The name tag shows the name of the world you are in.
 - On the PC, worlds are stored in the `worlds/` folder (one folder per world, with its whole generation history). On the phone, they are stored in the browser.
 
 ## Requirements
 
-- [Node.js](https://nodejs.org/) 18 or later (no extra packages needed)
 - [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) (the `claude` command must work and be logged in)
-- [Git](https://git-scm.com/)
+- On Mac or Linux, also [Git](https://git-scm.com/). (The Windows version of HG3 Evolve includes Git.)
 
-Each evolution calls Claude Code once, using your own Claude plan (or API) quota and charges. A small request takes about 10 seconds.
+No Node.js or Python needed. Each evolution calls Claude Code once, using your own Claude plan (or API) quota and charges. A small request takes about 10 seconds.
 
 ## Start
 
-On Windows, double-click `start.bat`. The browser opens http://localhost:3939/.
+- **Windows**: double-click `start.bat`. The first time, it downloads HG3 Evolve (about 58 MB, with Git) into `hg3evolve\`. The browser opens http://localhost:3939/.
+- **Mac / Linux**: run `sh start.command` in this folder (on a Mac you can also double-click it). The first time, it downloads HG3 Evolve into `hg3evolve/`.
 
-On Mac or Linux, run the following in this folder and open http://localhost:3939/ in your browser.
-
-```
-node server.js
-```
-
-To use another port, run e.g. `PORT=4000 node server.js`.
+To use another port, change `"port"` in `evolve.json`.
 
 ## How to use
 
@@ -59,22 +55,25 @@ To use another port, run e.g. `PORT=4000 node server.js`.
 - The name tag or "Lineage" shows the list of requests since Generation 0.
 - When the app throws a JavaScript error, an orange dot appears on the "?". The error can be attached to your next request so it gets fixed.
 - "Stop" cancels an evolution in progress. On failure or cancellation, the half-written changes are discarded and the current generation stays as it was.
+- The "?" stays tucked at the edge so it does not get in the way of the app. Tick "Always show the button" in the panel to keep it out; Ctrl+Shift+? also opens the panel.
+- "Export this app" saves the current generation as a zip you can hand to others; "Export evolutions" makes an evolution pack. See the [HG3 Evolve README](https://github.com/hortense667/HG3Evolve#sharing-an-evolved-app).
 
 ## How it works
 
 ```
-shell.html   The "shell" that never evolves: name tag, "?", input panel, log, undo, lineage
+evolve.json  Settings for HG3 Evolve (name, folders, port)
+EVOLVE.md    Rules for the Claude Code that gets called (what this app is)
 template/    Template for Generation 0 (copied to app/ on first start)
 pocket/      Phone version (a single static page that calls the Claude API)
+start.bat / start.command   Start HG3 Evolve (downloaded into hg3evolve/ the first time)
 worlds/      Worlds saved under a name (created locally only)
 app/         The evolving body (created locally only; not included in the distribution)
-  index.html   Entry point, shown in an iframe inside the shell
-  CLAUDE.md    Rules for the Claude Code that gets called
-  HISTORY.md   Past requests (appended automatically)
-server.js    Local server. On a request it runs `claude -p` in app/,
-             streams progress to the browser, and records the result as one generation in git
+  index.html   Entry point
+  CLAUDE.md    Rules for Claude Code (written by HG3 Evolve from EVOLVE.md)
+  HISTORY.md   Past requests (written automatically)
 ```
 
+- `hg3evolve serve` serves `app/` at http://localhost:3939/ and adds the "?" to the page. On a request it runs `claude -p` in `app/`, streams progress to the browser, and records the result as one generation in git.
 - The generations are simply the git history inside `app/`.
 - Claude Code is only allowed to read and write files inside `app/` (it is not allowed to run commands).
 - The server listens on 127.0.0.1 only, so it can be opened only from your own computer.
@@ -82,7 +81,7 @@ server.js    Local server. On a request it runs `claude -p` in app/,
 
 ## Start over
 
-Stop the server, delete the `app/` folder, and start again: you begin from Generation 0. To keep the current generations, rename `app/` instead.
+Press "+ New" in the "?" panel to begin again from Generation 0. To keep the current world, "Save as…" first.
 
 ## License
 
@@ -92,7 +91,7 @@ The "HG3 World License" applies to HG3 World itself, its source code, and the ac
 - You may modify the software and redistribute it free of charge. When distributing, include the copyright notice and the full license text, and clearly state if it is a modified version.
 - **Distributing HG3 World or a modified version for a fee requires prior permission from the copyright holder.** You are free to charge for installation support or lessons for software that can be obtained free of charge.
 
-See [LICENSE](LICENSE) (Japanese, authoritative) and [LICENSE.en.md](LICENSE.en.md) (English reference translation). Claude Code, Node.js, and Git are not bundled; their providers' terms, licenses, and fees apply.
+See [LICENSE](LICENSE) (Japanese, authoritative) and [LICENSE.en.md](LICENSE.en.md) (English reference translation). Claude Code is not bundled; its provider's terms and fees apply. HG3 Evolve (downloaded on first start) has its own license, and its Windows version includes MinGit from Git for Windows (GPL v2).
 
 ## Support
 

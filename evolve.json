@@ -1,0 +1,11 @@
+{
+  "name": "HG3 World",
+  "nameJa": "HG3ワールド",
+  "app": "app",
+  "template": "template",
+  "worlds": "worlds",
+  "rules": "EVOLVE.md",
+  "history": "HISTORY.md",
+  "button": "tab",
+  "serve": { "port": 3939, "index": "index.html" }
+}

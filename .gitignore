@@ -5,3 +5,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# HG3 Evolve (the engine; start.bat / start.command download it) / エンジン（起動時にダウンロードされる）
+hg3evolve/

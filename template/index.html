@@ -12,13 +12,14 @@
 </style>
 </head>
 <body>
-  <p id="msg">Nothing here yet.<br>Use the “?” at the bottom right to say what you want this to become.</p>
+  <p id="msg">Nothing here yet.<br>Use the “?” at the right edge to say what you want this to become.</p>
 <script>
-  // The outer shell remembers the chosen language (English / 日本語)
-  if (localStorage.getItem('hg3world.lang') === 'ja') {
+  // The language chosen in the "?" panel (English / 日本語), or the browser's
+  const lang = localStorage.getItem('hg3evolve-lang') || ((navigator.language || '').startsWith('ja') ? 'ja' : 'en');
+  if (lang === 'ja') {
     document.documentElement.lang = 'ja';
     document.title = '第0世代';
-    document.getElementById('msg').innerHTML = 'まだ何もない。<br>右下の「？」から、どうなってほしいかを伝えてください。';
+    document.getElementById('msg').innerHTML = 'まだ何もない。<br>右端の「？」から、どうなってほしいかを伝えてください。';
   }
 </script>
 </body>
