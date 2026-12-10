@@ -139,9 +139,7 @@ const I18N = {
     needKey: 'Enter your Anthropic API key in Settings first.',
     undoConfirm: 'Go back one generation?', noMore: 'Cannot go back any further',
     nameAsk: 'Name for this world:', nameAskCopy: 'Save a copy under a new name:',
-    urlAsk: 'Where will you publish it? (e.g. https://your-site.netlify.app)\nWith a URL you get index.html and a thumbnail ogp.png, so X shows a card with a picture. Leave it empty for just the HTML file.',
-    badUrl: 'Enter a URL that starts with https://',
-    exported: u => u ? `✔ Saved index.html and ogp.png. Put both at ${u}/` : '✔ Saved the HTML file',
+    exported: n => `✔ Saved index.html and ${n}. Upload index.html as is (e.g. to Netlify Drop) and attach the picture to your post on X.`,
     madeWith: 'Made with HG3 World', descFallback: n => `${n}: an app grown with HG3 World`,
     savedAs: n => `✔ Saved as "${n}"`, delConfirm: n => `Delete "${n}"? This cannot be undone.`,
     opened: n => `Opened "${n}"`, created: 'Started a new world',
@@ -165,9 +163,7 @@ const I18N = {
     needKey: '先に「設定」で Anthropic API キーを入れてください。',
     undoConfirm: 'ひとつ前の世代に戻しますか？', noMore: 'これ以上戻れません',
     nameAsk: 'このワールドの名前：', nameAskCopy: '新しい名前でコピーを保存：',
-    urlAsk: '公開する場所のURL（例：https://○○.netlify.app）\n入れると index.html とサムネイル ogp.png を保存し、Xに画像つきのカードが出ます。空欄ならHTMLファイルだけを保存します。',
-    badUrl: 'https:// から始まるURLを入れてください',
-    exported: u => u ? `✔ index.html と ogp.png を保存しました。2つとも ${u}/ に置いてください` : '✔ HTMLファイルを保存しました',
+    exported: n => `✔ index.html と ${n} を保存しました。index.html はそのまま（Netlify Drop などに）上げ、画像はXのポストに添付してください`,
     madeWith: 'HG3ワールドで作りました', descFallback: n => `${n}：HG3ワールドで育てたアプリです`,
     savedAs: n => `✔「${n}」として保存しました`, delConfirm: n => `「${n}」を削除しますか？ 元に戻せません。`,
     opened: n => `「${n}」を開きました`, created: '新しいワールドを始めました',
@@ -442,8 +438,9 @@ async function saveAs() {
   addLog(T('savedAs')(world.name), 'sys'); refreshName();
   if ($('worldsect').style.display === 'block') renderWorlds();
 }
-// 書き出し：公開先の URL を聞かれたら、X などのリンクカード用のタグとサムネイル（ogp.png）も付ける。
-// og:image は https:// からの URL でないとカードに出ないので、URL はワールドごとに覚えておく
+// 書き出し：index.html（リンクカード用の題名・説明のタグ入り）と、ポストに添付するサムネイル画像を保存する。
+// カードに画像を出すには https:// からの URL が要るが、Netlify Drop などでは上げるまで URL が決まらないので、
+// 画像はサイトに置かず、X のポストに直接添付してもらう（index.html 1つなら Android でもそのまま上げられる）
 const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const unesc = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
 function cardInfo(html) {
@@ -453,18 +450,16 @@ function cardInfo(html) {
   const title = (t && unesc(t[1]).trim()) || worldName();
   return { title, desc: (dc && unesc(dc[1]).trim()) || T('descFallback')(title) };
 }
-function withCardTags(html, { title, desc }, url) {
+function withCardTags(html, { title, desc }) {
   // 前の書き出しで入れたカード用のタグは入れ直す
   html = html.replace(/[ \t]*<meta\s+[^>]*(property=["']og:|name=["']twitter:)[^>]*>\r?\n?/gi, '');
   const hasDesc = /<meta\s+[^>]*name=["']description["']/i.test(html);
   const tags = [
     hasDesc ? '' : `<meta name="description" content="${escAttr(desc)}">`,
     `<meta property="og:type" content="website">`,
-    url ? `<meta property="og:url" content="${escAttr(url)}/">` : '',
     `<meta property="og:title" content="${escAttr(title)}">`,
     `<meta property="og:description" content="${escAttr(desc)}">`,
-    url ? `<meta property="og:image" content="${escAttr(url)}/ogp.png">` : '',
-    `<meta name="twitter:card" content="${url ? 'summary_large_image' : 'summary'}">`,
+    `<meta name="twitter:card" content="summary">`,
   ].filter(Boolean).join('\n') + '\n';
   const m = /<\/title>[ \t]*\r?\n?/i.exec(html) || /<head[^>]*>\r?\n?/i.exec(html);
   return m ? html.slice(0, m.index + m[0].length) + tags + html.slice(m.index + m[0].length) : tags + html;
@@ -505,17 +500,12 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function exportHtml() {
-  let url = prompt(T('urlAsk'), world.publishUrl || '');
-  if (url === null) return;
-  url = url.trim().replace(/\/+$/, '');
-  if (url && !/^https:\/\/[^\s"'<>]+$/i.test(url)) { alert(T('badUrl')); return; }
-  if (url !== (world.publishUrl || '')) { world.publishUrl = url; putWorld(world); }
   const html = world.gens[genNo()].html, info = cardInfo(html);
+  const png = `${(world.name || info.title || 'hg3world').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60)}.png`;
   // どちらも同じ操作の中で保存する（非同期をはさむと2つ目のダウンロードが止められることがある）
-  download(new Blob([withCardTags(html, info, url)], { type: 'text/html' }),
-    url ? 'index.html' : `${(world.name || 'hg3world').replace(/[\\/:*?"<>|]+/g, '_')}-gen${genNo()}.html`);
-  if (url) download(thumbnail(info), 'ogp.png');
-  addLog(T('exported')(url), 'sys');
+  download(new Blob([withCardTags(html, info)], { type: 'text/html' }), 'index.html');
+  download(thumbnail(info), png);
+  addLog(T('exported')(png), 'sys');
 }
 
 // ---------- ボタン ----------

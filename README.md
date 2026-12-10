@@ -24,7 +24,7 @@ Write your requests in either language. Claude Code reports back in the language
 - In "?" → **Settings**, enter your Anthropic API key. Get one at [platform.claude.com](https://platform.claude.com/). The key is stored only in that browser and is sent only to api.anthropic.com. API usage is billed separately from a Claude plan; one evolution usually costs a few cents (shown in the log after each run).
 - Choose the model: Claude Opus 5.5 (default, most capable) or Claude Sonnet 5.5 (faster and cheaper).
 - Your apps, their generations, and the data they save stay in the phone's browser. **Export** downloads the current generation as a single HTML file.
-- If you enter the URL where you will publish it (e.g. `https://your-site.netlify.app`), Export saves `index.html` and a thumbnail `ogp.png`, with the tags that make X and other sites show a link card with a picture. Put both files at that URL (on Netlify Drop, the same site). The URL is remembered per world. Leave it empty to get just the HTML file, as before.
+- Export saves `index.html` and a thumbnail picture (world name.png) showing the app's title and description. Upload `index.html` as is, for example to Netlify Drop (one file, so this works from Android too). When you post on X, write the URL and attach the thumbnail. `index.html` also has the tags that show the title and description when the link is shared.
 - Each app runs in a sandboxed frame, so it cannot read your API key. Its `localStorage` is kept separately for each world.
 
 ## Worlds: save under a name
