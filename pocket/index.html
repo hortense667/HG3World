@@ -139,6 +139,10 @@ const I18N = {
     needKey: 'Enter your Anthropic API key in Settings first.',
     undoConfirm: 'Go back one generation?', noMore: 'Cannot go back any further',
     nameAsk: 'Name for this world:', nameAskCopy: 'Save a copy under a new name:',
+    urlAsk: 'Where will you publish it? (e.g. https://your-site.netlify.app)\nWith a URL you get index.html and a thumbnail ogp.png, so X shows a card with a picture. Leave it empty for just the HTML file.',
+    badUrl: 'Enter a URL that starts with https://',
+    exported: u => u ? `✔ Saved index.html and ogp.png. Put both at ${u}/` : '✔ Saved the HTML file',
+    madeWith: 'Made with HG3 World', descFallback: n => `${n}: an app grown with HG3 World`,
     savedAs: n => `✔ Saved as "${n}"`, delConfirm: n => `Delete "${n}"? This cannot be undone.`,
     opened: n => `Opened "${n}"`, created: 'Started a new world',
     thinking: '… thinking', writing: n => `✍ writing… ${n.toLocaleString()} chars`,
@@ -161,6 +165,10 @@ const I18N = {
     needKey: '先に「設定」で Anthropic API キーを入れてください。',
     undoConfirm: 'ひとつ前の世代に戻しますか？', noMore: 'これ以上戻れません',
     nameAsk: 'このワールドの名前：', nameAskCopy: '新しい名前でコピーを保存：',
+    urlAsk: '公開する場所のURL（例：https://○○.netlify.app）\n入れると index.html とサムネイル ogp.png を保存し、Xに画像つきのカードが出ます。空欄ならHTMLファイルだけを保存します。',
+    badUrl: 'https:// から始まるURLを入れてください',
+    exported: u => u ? `✔ index.html と ogp.png を保存しました。2つとも ${u}/ に置いてください` : '✔ HTMLファイルを保存しました',
+    madeWith: 'HG3ワールドで作りました', descFallback: n => `${n}：HG3ワールドで育てたアプリです`,
     savedAs: n => `✔「${n}」として保存しました`, delConfirm: n => `「${n}」を削除しますか？ 元に戻せません。`,
     opened: n => `「${n}」を開きました`, created: '新しいワールドを始めました',
     thinking: '… 考えています', writing: n => `✍ 書いています… ${n.toLocaleString()}文字`,
@@ -306,6 +314,7 @@ Rules:
 - The bottom-right corner (about 260px wide and 80px tall) is always covered by the "HG3 World" name tag and the "?" button. Keep important controls out of it, and do not recreate or hide them.
 - Keep existing features working unless the request asks to change them.
 - Text you add to the screen should be in the language of the request.
+- Keep a short, specific <title> and a one-sentence <meta name="description"> that say what the app is, in the language of the request. They are used for the link card when the app is shared.
 
 Answer in exactly this format and nothing before it:
 =====BEGIN HG3 HTML=====
@@ -433,13 +442,80 @@ async function saveAs() {
   addLog(T('savedAs')(world.name), 'sys'); refreshName();
   if ($('worldsect').style.display === 'block') renderWorlds();
 }
-function exportHtml() {
-  const blob = new Blob([world.gens[genNo()].html], { type: 'text/html' });
+// 書き出し：公開先の URL を聞かれたら、X などのリンクカード用のタグとサムネイル（ogp.png）も付ける。
+// og:image は https:// からの URL でないとカードに出ないので、URL はワールドごとに覚えておく
+const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const unesc = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+function cardInfo(html) {
+  const t = /<title[^>]*>([^<]*)<\/title>/i.exec(html);
+  const d = /<meta\s+[^>]*name=["']description["'][^>]*>/i.exec(html);
+  const dc = d && /content=["']([^"']*)["']/i.exec(d[0]);
+  const title = (t && unesc(t[1]).trim()) || worldName();
+  return { title, desc: (dc && unesc(dc[1]).trim()) || T('descFallback')(title) };
+}
+function withCardTags(html, { title, desc }, url) {
+  // 前の書き出しで入れたカード用のタグは入れ直す
+  html = html.replace(/[ \t]*<meta\s+[^>]*(property=["']og:|name=["']twitter:)[^>]*>\r?\n?/gi, '');
+  const hasDesc = /<meta\s+[^>]*name=["']description["']/i.test(html);
+  const tags = [
+    hasDesc ? '' : `<meta name="description" content="${escAttr(desc)}">`,
+    `<meta property="og:type" content="website">`,
+    url ? `<meta property="og:url" content="${escAttr(url)}/">` : '',
+    `<meta property="og:title" content="${escAttr(title)}">`,
+    `<meta property="og:description" content="${escAttr(desc)}">`,
+    url ? `<meta property="og:image" content="${escAttr(url)}/ogp.png">` : '',
+    `<meta name="twitter:card" content="${url ? 'summary_large_image' : 'summary'}">`,
+  ].filter(Boolean).join('\n') + '\n';
+  const m = /<\/title>[ \t]*\r?\n?/i.exec(html) || /<head[^>]*>\r?\n?/i.exec(html);
+  return m ? html.slice(0, m.index + m[0].length) + tags + html.slice(m.index + m[0].length) : tags + html;
+}
+// サムネイル：アプリは砂場の中なので画面は撮れない。題名と説明で 1200×630 のカードを描く
+function wrapLines(c, text, width, max) {
+  const out = []; let line = '';
+  for (const ch of Array.from(text)) {
+    // 句読点や閉じかっこは行頭に置かず、前の行にぶら下げる
+    if (c.measureText(line + ch).width > width && line && !'、。，．,.！？!?）」』】〕〉》ー…ぁぃぅぇぉっゃゅょァィゥェォッャュョ'.includes(ch)) {
+      if (out.length === max - 1) { out.push(line.slice(0, -1) + '…'); return out; }
+      out.push(line); line = '';
+    }
+    line += ch;
+  }
+  if (line) out.push(line);
+  return out;
+}
+function thumbnail({ title, desc }) {
+  const W = 1200, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), F = 'system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif';
+  c.fillStyle = '#fafaf7'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#164e47'; c.fillRect(0, 0, 24, H);
+  c.textBaseline = 'top'; c.fillStyle = '#1d2433'; c.font = `bold 72px ${F}`;
+  let y = 110;
+  for (const l of wrapLines(c, title, W - 200, 2)) { c.fillText(l, 100, y); y += 96; }
+  c.fillStyle = '#4a5363'; c.font = `40px ${F}`; y += 24;
+  for (const l of wrapLines(c, desc, W - 200, 3)) { c.fillText(l, 100, y); y += 60; }
+  c.fillStyle = '#164e47'; c.font = `bold 32px ${F}`; c.fillText(T('madeWith'), 100, H - 90);
+  const bin = atob(cv.toDataURL('image/png').split(',')[1]), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: 'image/png' });
+}
+function download(blob, name) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${(world.name || 'hg3world').replace(/[\\/:*?"<>|]+/g, '_')}-gen${genNo()}.html`;
+  a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function exportHtml() {
+  let url = prompt(T('urlAsk'), world.publishUrl || '');
+  if (url === null) return;
+  url = url.trim().replace(/\/+$/, '');
+  if (url && !/^https:\/\/[^\s"'<>]+$/i.test(url)) { alert(T('badUrl')); return; }
+  if (url !== (world.publishUrl || '')) { world.publishUrl = url; putWorld(world); }
+  const html = world.gens[genNo()].html, info = cardInfo(html);
+  // どちらも同じ操作の中で保存する（非同期をはさむと2つ目のダウンロードが止められることがある）
+  download(new Blob([withCardTags(html, info, url)], { type: 'text/html' }),
+    url ? 'index.html' : `${(world.name || 'hg3world').replace(/[\\/:*?"<>|]+/g, '_')}-gen${genNo()}.html`);
+  if (url) download(thumbnail(info), 'ogp.png');
+  addLog(T('exported')(url), 'sys');
 }
 
 // ---------- ボタン ----------
