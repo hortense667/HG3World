@@ -57,6 +57,9 @@
   #log { min-height: 48px; max-height: 30dvh; overflow: auto; margin: 0; padding: 8px; border-radius: 10px;
     background: #111; color: #ddd; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
   #log .tool { color: #8cf; } #log .error { color: #f88; } #log .sys { color: #8f8; }
+  /* 5つのボタンを、スマホの幅でも1行に収める */
+  .row.tools { gap: 4px; }
+  .row.tools button { font-size: clamp(12px, 3.1vw, 14px); padding-left: clamp(4px, 1.3vw, 10px); padding-right: clamp(4px, 1.3vw, 10px); white-space: nowrap; }
   .sect { display: none; border-top: 1px solid #eee; padding-top: 8px; }
   .sect h2 { margin: 0 0 6px; font-size: 14px; }
   #hist { margin: 0; padding-left: 1.6em; font-size: 13px; max-height: 30dvh; overflow: auto; }
@@ -93,7 +96,7 @@
     <button id="undo" data-i18n="undo"></button>
     <button id="histbtn" data-i18n="lineage"></button>
   </div>
-  <div class="row">
+  <div class="row tools">
     <button id="worldsbtn" data-i18n="worlds"></button>
     <button id="saveas" data-i18n="saveAs"></button>
     <button id="export" data-i18n="export"></button>
@@ -157,6 +160,7 @@ const I18N = {
     postX: 'Post on X', postText: 'I made this app with HG3 World!',
     urlAsk: 'Paste the URL of your published app (it starts with https://). If you have not published it yet, press Cancel, then use "Export" and upload it first.',
     badUrl: '✖ That is not the URL of a published app. Paste the address that starts with https:// (not a file on your device).',
+    toolUrl: '✖ That is the address of HG3 World itself, not of your app. Press "Export", upload index.html (e.g. to Netlify Drop), and paste the URL you get there.',
     postOpened: '✔ Opened the X post screen. Check the text, attach the picture if you like, and post it there.',
     badge: 'Put a small "Made with HG3 World" mark in exported apps',
     madeWith: 'Made with HG3 World', descFallback: n => `${n}: an app grown with HG3 World`,
@@ -193,6 +197,7 @@ const I18N = {
     postX: 'Xで公開', postText: 'こんなアプリを作りましたー。HG3ワールドを使いました',
     urlAsk: '公開したアプリの URL（https:// で始まるもの）を貼り付けてください。まだ公開していないときは「キャンセル」を押し、先に「書き出し」をして Netlify Drop などに上げてください。',
     badUrl: '✖ 公開したアプリの URL ではないようです。https:// で始まるアドレスを貼り付けてください（手元のファイルの場所は使えません）。',
+    toolUrl: '✖ それは HG3ワールドそのもののアドレスで、作ったアプリのものではありません。「書き出し」をして index.html を Netlify Drop などに上げ、そこで出てきた URL を貼り付けてください。',
     postOpened: '✔ Xの投稿画面を開きました。文章を確かめて、よければ画像も添付して、Xの画面で投稿してください',
     badge: '書き出すアプリに「HG3ワールドで作りました」の小さな印を入れる',
     madeWith: 'HG3ワールドで作りました', descFallback: n => `${n}：HG3ワールドで育てたアプリです`,
@@ -694,11 +699,17 @@ function publicUrl(text) {
     return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !/^[\d.]+$/.test(u.hostname) ? u.href : '';
   } catch (e) { return ''; }
 }
+// HG3ワールド自身（いま開いているページ、公開版、ガイド、GitHub のリポジトリ）の URL か
+function isToolUrl(url) {
+  const u = new URL(url), here = u.origin === location.origin && u.pathname.startsWith(location.pathname.replace(/[^/]*$/, ''));
+  return here || (/^(www\.)?github\.com$|^hortense667\.github\.io$/.test(u.hostname) && /^\/(hortense667\/)?HG3World(\/|$)/i.test(u.pathname));
+}
 async function postOnX() {
   const text = prompt(T('urlAsk'), world.url || '');
   if (!text || !text.trim()) return;
   const url = publicUrl(text);
   if (!url) { addLog(T('badUrl'), 'error'); return; }
+  if (isToolUrl(url)) { addLog(T('toolUrl'), 'error'); return; }
   // 先に開く（保存を待つと、ポップアップとして止められることがある）
   window.open('https://x.com/intent/post?' + new URLSearchParams({ text: T('postText'), url }), '_blank', 'noopener');
   addLog(T('postOpened'), 'sys');
