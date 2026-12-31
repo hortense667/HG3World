@@ -31,6 +31,9 @@
   img { display: block; width: 100%; max-width: 374px; margin: 14px auto; border: 1px solid var(--line); border-radius: 12px; }
   img[src*=settings] { padding: 12px; background: #fff; }
   dt { font-weight: bold; margin-top: 18px; } dd { margin: 2px 0 0; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 15px; line-height: 1.6; background: #fff; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #eef3f1; }
   .sub { color: var(--sub); font-size: 14px; }
 </style>
 </head>
@@ -66,7 +69,7 @@
 <p class="sub">画面の言葉や並びは、Google の都合で変わることがあります。</p>
 <div class="note">
 <p><b>お金がかからないようにするには</b></p>
-<p>「お支払い」や「課金（Billing）」の設定をしなければ、無料枠のままです。無料枠には使える回数などに上限があり、超えると、その間は使えなくなります。</p>
+<p>「お支払い」や「課金（Billing）」の設定をしなければ、無料枠のままです。無料枠には使える回数などに上限があり、超えると、その間は使えなくなります。くわしくは<a href="#cost-ja">「お金の話」</a>をご覧ください。</p>
 </div>
 <div class="note warn"><p><b>キーは人に見せないでください。</b>パスワードと同じです。SNS に載せたり、画面の写真に写したりしないように気をつけてください。見られてしまったら、同じページでそのキーを削除して、作り直します。</p></div>
 
@@ -125,6 +128,40 @@
 <p>作ったアプリは、<b>お使いのブラウザーの中にだけ</b>あります。閲覧データを消したり、スマホを替えたりするとなくなります。大事なアプリは、ときどき「書き出し」をして、ファイルを取っておいてください。「ワールド」→「<b>＋ ファイルから開く</b>」で、そのファイルから続けられます。</p>
 <p class="sub">ファイルに入るのは、いまの世代のアプリだけです。前の世代や、アプリに書きためた内容は入りません。</p>
 
+<h2>アプリが増えてきたら</h2>
+<p>ふだんは、HG3ワールドの「<b>名前を付けて保存</b>」で名前を付けておけば十分です。「ワールド」の一覧から選んで開けます。</p>
+<p>気をつけたいのは、書き出したファイルです。どのアプリも同じ <b>index.html</b> という名前なので、たまると区別がつかなくなります。<b>書き出したら、すぐに整理する</b>のがおすすめです。やり方は2つあります。</p>
+<table>
+<tr><th>目的</th><th>やり方</th></tr>
+<tr><td>控えとして取っておく</td><td><b>名前を変える</b><br>例：買い物リスト-2027-01-05.html<br>日付を入れると、どれが新しいか分かります。</td></tr>
+<tr><td>公開する</td><td><b>アプリごとにフォルダーを作り、index.html のまま入れる</b><br>例：「買い物リスト」フォルダーの中に index.html と紹介用の画像</td></tr>
+</table>
+<ul>
+<li><b>HG3ワールドで開くときは、名前を戻さなくて大丈夫です。</b>「＋ ファイルから開く」は、「買い物リスト-2027-01-05.html」のような名前のままで開けます。</li>
+<li><b>公開するときだけ、index.html に戻してください。</b>ホームページの入り口は、この名前と決まっているためです。</li>
+<li>名前を変えるとき、最後の「<b>.html</b>」は消さないでください。</li>
+<li>スマホでは、iPhone は「ファイル」、Android は「Files」などのアプリで、名前の変更やフォルダー作りができます。</li>
+</ul>
+
+<h2 id="cost-ja">お金の話</h2>
+<p><b>無料枠は、ずっと続くとは限りません。</b>無料で使える条件や回数は Google が決めていて、変わったり、なくなったりすることがあります。気になる人は、ときどき<a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">Google の料金のページ</a>を確かめてください。</p>
+<p>とはいえ、<b>支払いの設定をしていなければ、知らないうちに請求されることはありません。</b>無料枠がなくなったときは、使えなくなるだけです。</p>
+<p>もし有料で使うことになっても、アプリを作るくらいなら大きな金額にはなりにくいです。Gemini Helium の目安はこのくらいです。</p>
+<table>
+<tr><th>1回の注文</th><th>目安</th></tr>
+<tr><td>小さなアプリ（メモ帳、タイマーなど）</td><td>10〜15円くらい</td></tr>
+<tr><td>絵や動きの多い、大きめのアプリ</td><td>30〜60円くらい</td></tr>
+<tr><td>1回で作れるいちばん長いもの</td><td>90円くらい</td></tr>
+</table>
+<p>小さなアプリを20回の注文で育てると、合わせて200〜300円くらいの計算です。アプリが大きくなるほど、1回の金額も上がります。</p>
+<ul>
+<li>注文のたびに、黒い欄に「≈$0.065」のような<b>目安の金額</b>が出ます（$0.1 がおよそ16円）。無料枠なら、実際には0円です。</li>
+<li>有料にするときは、ふつう先に5ドル（約800円）ほどを払い、そこから使った分が引かれます。残りは12か月で使えなくなり、原則として返金されません。</li>
+<li>心配なら、残りが減ったら自動で買い足す設定（自動チャージ、auto-reload）を<b>使わない</b>でください。払った分を使い切ったところで止まります。</li>
+<li>キーを人に知られると、勝手に使われて料金がかかるおそれがあります。</li>
+</ul>
+<p class="sub">金額は、2026年12月の料金（100万トークンあたり、入力1.5ドル、出力7.5ドル）と1ドル約160円で計算した見積もりです。トークンは、AI が読み書きする文章の量の単位です。AI が長く考えたときは、これより高くなることがあります。</p>
+
 <h2>困ったとき</h2>
 <dl>
 <dt>「先に API キーが必要です」と出る</dt>
@@ -142,7 +179,7 @@
 </dl>
 
 <h2>Claude を使いたい人へ</h2>
-<p>Anthropic の Claude も選べます。こちらは有料で、<a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a> で料金を先に払い、キーを作ります。進化1回でおおむね数円〜数十円です。Claude の月額プランとは別の料金です。「設定」で Claude のモデルを選び、「Anthropic API キー」の欄に入れてください。</p>
+<p>Anthropic の Claude も選べます。こちらは有料で、<a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a> で料金を先に払い、キーを作ります。進化1回でおおむね数十円、アプリが大きくなると100円を超えることもあります。Claude の月額プランとは別の料金です。「設定」で Claude のモデルを選び、「Anthropic API キー」の欄に入れてください。</p>
 <a class="go" href="../?lang=ja" target="_blank" rel="noopener">HG3ワールドを開く</a>
 <p class="sub">HG3ワールドは無料で使えます。作ったアプリは自由に公開できます。パソコンで Claude Code を使う版や、くわしい説明は <a href="https://github.com/hortense667/HG3World/blob/main/README.ja.md">GitHub</a> にあります。キーの条件や上限は Google や Anthropic が決めるもので、変わることがあります（この説明は2026年12月現在）。</p>
 </div>
@@ -175,7 +212,7 @@
 <p class="sub">Google may change the wording or layout of these screens.</p>
 <div class="note">
 <p><b>How to keep it free</b></p>
-<p>As long as you do not set up billing, you stay on the free tier. It has usage limits; when you reach one, you have to wait before using it again.</p>
+<p>As long as you do not set up billing, you stay on the free tier. It has usage limits; when you reach one, you have to wait before using it again. See <a href="#cost-en">About cost</a>.</p>
 </div>
 <div class="note warn"><p><b>Do not show your key to anyone.</b> Treat it like a password: do not post it or include it in a screenshot. If someone sees it, delete that key on the same page and make a new one.</p></div>
 
@@ -234,6 +271,40 @@
 <p>Your apps exist <b>only in your browser</b>. They are lost if you clear browsing data or change phones. Export important apps from time to time and keep the file. <b>Worlds</b> → <b>+ Open a file</b> lets you continue from it.</p>
 <p class="sub">The file holds only the current generation, not earlier ones or the data you entered in the app.</p>
 
+<h2>When you have several apps</h2>
+<p>Usually it is enough to name each app with <b>Save as…</b> in HG3 World. You can then open it from the Worlds list.</p>
+<p>Exported files need more care: every app is saved as <b>index.html</b>, so they soon become hard to tell apart. <b>Tidy up right after each export</b>, in one of two ways.</p>
+<table>
+<tr><th>Purpose</th><th>What to do</th></tr>
+<tr><td>Keep a backup</td><td><b>Rename the file</b><br>e.g. shopping-list-2027-01-05.html<br>With the date, you can see which is newest.</td></tr>
+<tr><td>Publish it</td><td><b>Make a folder for each app and keep the name index.html</b><br>e.g. a "shopping-list" folder with index.html and the picture</td></tr>
+</table>
+<ul>
+<li><b>You do not need to change the name back to open it in HG3 World.</b> "+ Open a file" accepts names such as "shopping-list-2027-01-05.html".</li>
+<li><b>Change it back to index.html only when you publish.</b> That is the standard name for the front page of a website.</li>
+<li>Do not remove "<b>.html</b>" at the end when you rename it.</li>
+<li>On a phone, use the Files app to rename files and make folders.</li>
+</ul>
+
+<h2 id="cost-en">About cost</h2>
+<p><b>The free tier may not last forever.</b> Google decides its conditions and limits, and may change or end it. If this matters to you, check <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">Google's pricing page</a> from time to time.</p>
+<p>Still, <b>if you have not set up billing, you will not be charged without knowing.</b> If the free tier ends, it simply stops working.</p>
+<p>Even if you pay, making apps is unlikely to cost a lot. Rough figures for Gemini Helium:</p>
+<table>
+<tr><th>One request</th><th>Rough cost</th></tr>
+<tr><td>A small app (notepad, timer)</td><td>$0.06–0.10</td></tr>
+<tr><td>A larger app with pictures and motion</td><td>$0.20–0.35</td></tr>
+<tr><td>The longest app it can write in one go</td><td>about $0.55</td></tr>
+</table>
+<p>Growing a small app with 20 requests comes to roughly $1.20–2. The larger the app, the more each request costs.</p>
+<ul>
+<li>After each request, the black area shows a <b>rough cost</b> such as "≈$0.065". On the free tier you actually pay nothing.</li>
+<li>To use the paid tier, you usually pay about $5 first and your usage is taken from it. Unused credit expires after 12 months and is generally not refunded.</li>
+<li>If you are worried, <b>do not turn on</b> auto-reload. It then stops when the credit runs out.</li>
+<li>If someone else gets your key, they could use it at your expense.</li>
+</ul>
+<p class="sub">These are estimates at December 2026 prices ($1.50 per million input tokens, $7.50 per million output tokens). A token is a unit of how much text the AI reads and writes. It can cost more when the AI thinks for a long time.</p>
+
 <h2>Troubleshooting</h2>
 <dl>
 <dt>"You need an API key first"</dt>
@@ -251,7 +322,7 @@
 </dl>
 
 <h2>If you want to use Claude</h2>
-<p>You can also choose Claude by Anthropic. It is a paid service: buy credit and create a key at <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>. One evolution usually costs a few cents, billed separately from a monthly Claude plan. Choose a Claude model in Settings and enter the key under "Anthropic API key".</p>
+<p>You can also choose Claude by Anthropic. It is a paid service: buy credit and create a key at <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>. One evolution usually costs tens of cents or less, and can approach a dollar for a large app. It is billed separately from a monthly Claude plan. Choose a Claude model in Settings and enter the key under "Anthropic API key".</p>
 <a class="go" href="../?lang=en" target="_blank" rel="noopener">Open HG3 World</a>
 <p class="sub">HG3 World is free to use, and you may publish the apps you make. The PC version, which uses Claude Code, and more details are on <a href="https://github.com/hortense667/HG3World">GitHub</a>. Google and Anthropic set the conditions and limits for their keys and may change them (this guide is as of December 2026).</p>
 </div>
