@@ -104,6 +104,15 @@ HG3 World is an experimental piece of software the author makes between other wo
 
 This software is provided as is. Because it lets AI rewrite a program, the author cannot guarantee how it will behave after evolving. Except where liable by law, the author will not compensate for any damage, such as lost data or charges from external services, arising from the use of or inability to use the software.
 
+## Latest news
+
+News about software from HG3BJ Lab. also appears in the places below (mostly in Japanese). If you are interested, please take a look.
+
+- [X (@hortense667)](https://x.com/hortense667)
+- [note](https://note.com/hortense667)
+- [Medium](https://medium.com/@satoshi.endo)
+- [ASCII.jp column](https://ascii.jp/serialarticles/1225476/)
+
 ## Credits / Contact
 
 © 2026 Satoshi Endo, HG3BJ Lab.  
