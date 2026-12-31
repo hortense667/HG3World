@@ -97,6 +97,7 @@
     <button id="worldsbtn" data-i18n="worlds"></button>
     <button id="saveas" data-i18n="saveAs"></button>
     <button id="export" data-i18n="export"></button>
+    <button id="postx" data-i18n="postX"></button>
     <span class="spacer"></span>
     <button id="setbtn" data-i18n="settings"></button>
   </div>
@@ -152,7 +153,11 @@ const I18N = {
     freeTier: ' (free on the free tier)', quota: '✖ You have reached the Gemini usage limit. Wait a while and try again, or choose another model in Settings.',
     undoConfirm: 'Go back one generation?', noMore: 'Cannot go back any further',
     nameAsk: 'Name for this world:', nameAskCopy: 'Save a copy under a new name:',
-    exported: n => `✔ Saved index.html and ${n} (usually in the Downloads folder). Upload index.html as is (e.g. to Netlify Drop) and attach the picture to your post on X.`,
+    exported: n => `✔ Saved index.html and ${n} (usually in the Downloads folder). Upload index.html as is (e.g. to Netlify Drop) and then press "Post on X" (you can attach the picture there).`,
+    postX: 'Post on X', postText: 'I made this app with HG3 World!',
+    urlAsk: 'Paste the URL of your published app (it starts with https://). If you have not published it yet, press Cancel, then use "Export" and upload it first.',
+    badUrl: '✖ That is not the URL of a published app. Paste the address that starts with https:// (not a file on your device).',
+    postOpened: '✔ Opened the X post screen. Check the text, attach the picture if you like, and post it there.',
     badge: 'Put a small "Made with HG3 World" mark in exported apps',
     madeWith: 'Made with HG3 World', descFallback: n => `${n}: an app grown with HG3 World`,
     savedAs: n => `✔ Saved as "${n}"`, delConfirm: n => `Delete "${n}"? This cannot be undone.`,
@@ -184,7 +189,11 @@ const I18N = {
     freeTier: '（無料枠なら0円）', quota: '✖ Gemini の利用上限に達しました。しばらく待ってからもう一度試すか、「設定」で別のモデルを選んでください。',
     undoConfirm: 'ひとつ前の世代に戻しますか？', noMore: 'これ以上戻れません',
     nameAsk: 'このワールドの名前：', nameAskCopy: '新しい名前でコピーを保存：',
-    exported: n => `✔ index.html と ${n} を保存しました（ふつうは「ダウンロード」フォルダーに入ります）。index.html はそのまま（Netlify Drop などに）上げ、画像はXのポストに添付してください`,
+    exported: n => `✔ index.html と ${n} を保存しました（ふつうは「ダウンロード」フォルダーに入ります）。index.html はそのまま（Netlify Drop などに）上げ、そのあと「Xで公開」を押してください（画像はポストに添付できます）`,
+    postX: 'Xで公開', postText: 'こんなアプリを作りましたー。HG3ワールドを使いました',
+    urlAsk: '公開したアプリの URL（https:// で始まるもの）を貼り付けてください。まだ公開していないときは「キャンセル」を押し、先に「書き出し」をして Netlify Drop などに上げてください。',
+    badUrl: '✖ 公開したアプリの URL ではないようです。https:// で始まるアドレスを貼り付けてください（手元のファイルの場所は使えません）。',
+    postOpened: '✔ Xの投稿画面を開きました。文章を確かめて、よければ画像も添付して、Xの画面で投稿してください',
     badge: '書き出すアプリに「HG3ワールドで作りました」の小さな印を入れる',
     madeWith: 'HG3ワールドで作りました', descFallback: n => `${n}：HG3ワールドで育てたアプリです`,
     savedAs: n => `✔「${n}」として保存しました`, delConfirm: n => `「${n}」を削除しますか？ 元に戻せません。`,
@@ -520,7 +529,7 @@ async function saveAs() {
     const n = (prompt(T('nameAskCopy'), world.name) || '').trim(); if (!n) return;
     if (n !== world.name) {
       const copy = JSON.parse(JSON.stringify(world));
-      copy.id = newWorld().id; copy.name = n;
+      copy.id = newWorld().id; copy.name = n; delete copy.url;
       world = copy; await putWorld(world); localStorage.setItem(CUR_KEY, world.id);
     }
   }
@@ -676,6 +685,25 @@ function exportHtml() {
   download(thumbnail(info), png);
   addLog(T('exported')(png), 'sys');
 }
+// Xで公開：公開した URL を聞いて（ワールドごとに覚える）、文章と URL の入った X の投稿画面を開く。投稿は本人が X で行う
+function publicUrl(text) {
+  let s = text.trim();
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+  try {
+    const u = new URL(s);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !/^[\d.]+$/.test(u.hostname) ? u.href : '';
+  } catch (e) { return ''; }
+}
+async function postOnX() {
+  const text = prompt(T('urlAsk'), world.url || '');
+  if (!text || !text.trim()) return;
+  const url = publicUrl(text);
+  if (!url) { addLog(T('badUrl'), 'error'); return; }
+  // 先に開く（保存を待つと、ポップアップとして止められることがある）
+  window.open('https://x.com/intent/post?' + new URLSearchParams({ text: T('postText'), url }), '_blank', 'noopener');
+  addLog(T('postOpened'), 'sys');
+  world.url = url; await putWorld(world);
+}
 
 // ---------- ボタン ----------
 q.onclick = () => { panel.classList.toggle('open'); };
@@ -698,6 +726,7 @@ $('openfile').onclick = () => $('file').click();
 $('file').onchange = async () => { const f = $('file').files[0]; if (f) await openFile(f); $('file').value = ''; };
 $('saveas').onclick = saveAs;
 $('export').onclick = exportHtml;
+$('postx').onclick = postOnX;
 $('badge').onchange = () => localStorage.setItem(BADGE_KEY, $('badge').checked ? 'on' : 'off');
 $('model').onchange = loadKey;
 $('savekey').onclick = () => {

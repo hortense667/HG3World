@@ -29,6 +29,7 @@ Write your requests in either language. Claude Code reports back in the language
 - Exported apps carry a small "Made with HG3 World" mark at the bottom right, which opens a short description and a link to the getting-started guide. It is optional: turn it off in **Settings**. It does not appear in print.
 - **Worlds** → **+ Open a file** opens an exported `index.html` as a new world, so you can keep growing it on another phone or browser, or grow an app someone gave you. The file holds only the exported generation: earlier generations and the data saved in the app are not included.
 - Export saves `index.html` and a thumbnail picture (world name.png) showing the app's title and description. Upload `index.html` as is, for example to Netlify Drop (one file, so this works from Android too). When you post on X, write the URL and attach the thumbnail. `index.html` also has the tags that show the title and description when the link is shared.
+- **Post on X** asks for the URL of your published app (remembered for each world) and opens the X post screen with the text and URL filled in. You post it yourself on X.
 - Each app runs in a sandboxed frame, so it cannot read your API key. Its `localStorage` is kept separately for each world.
 
 ## Worlds: save under a name
