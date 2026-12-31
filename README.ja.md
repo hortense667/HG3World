@@ -22,7 +22,7 @@ HG3BJ Lab. の [HG3ワード](https://github.com/hortense667/HG3Word) の兄弟�
 
 - スマホで https://hortense667.github.io/HG3World/pocket/ を開きます（`pocket/index.html` をどこかのウェブサーバーに置いても動きます）。「ホーム画面に追加」すると、アプリのように使えます。
 - はじめての方は、[はじめかた](https://hortense667.github.io/HG3World/pocket/guide/?lang=ja)をご覧ください。無料のキーの取り方から、最初のアプリを作るところまで順に説明しています。
-- 「？」→「設定」で Anthropic API キーを入れます。キーは [platform.claude.com](https://platform.claude.com/) で取得します。キーはそのブラウザーの中にだけ保存され、api.anthropic.com にだけ送られます。API の利用料は Claude のプランとは別に請求されます。進化1回でおおむね数円〜数十円です（毎回ログに表示されます）。
+- 「？」→「設定」で Anthropic API キーを入れます。キーは [platform.claude.com](https://platform.claude.com/) で取得します。キーはそのブラウザーの中にだけ保存され、api.anthropic.com にだけ送られます。API の利用料は Claude のプランとは別に請求されます。進化1回でおおむね数十円、アプリが大きくなると100円を超えることもあります（目安の金額が毎回ログに表示されます）。
 - モデルは Claude Opus 5.5（標準、いちばん賢い）、Claude Sonnet 5.5（速くて安価）、Gemini Helium から選べます。
 - **無料で試すには**、Gemini Helium を選び、[Google AI Studio](https://aistudio.google.com/apikey) で取得した Gemini API キーを入れます。無料枠には利用回数などの上限があります。無料枠では、送った内容（注文とアプリ）が Google の製品の改善に使われ、人が読むこともあるので、個人情報や秘密は書かないでください。Gemini のキーもそのブラウザーの中にだけ保存され、generativelanguage.googleapis.com にだけ送られます。年齢や地域の条件は [Gemini API の規約](https://ai.google.dev/gemini-api/terms) をご覧ください。
 - 作ったアプリ、その世代、アプリが保存したデータは、スマホのブラウザーの中に残ります。「書き出し」で、いまの世代を1つの HTML ファイルとしてダウンロードできます。
