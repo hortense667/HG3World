@@ -112,6 +112,7 @@
 
   <div class="sect" id="settings">
     <h2 data-i18n="settings"></h2>
+    <p><a id="guide" target="_blank" rel="noopener" data-i18n="guide"></a></p>
     <label for="model" data-i18n="model"></label>
     <select id="model">
       <option value="claude-opus-5-5">Claude Opus 5.5</option>
@@ -146,7 +147,8 @@ const I18N = {
       gemini: 'The key is stored only in this browser and is sent only to generativelanguage.googleapis.com. Get one at aistudio.google.com/apikey. There is a free tier with a limited number of uses. On the free tier Google may use what you send (your requests and the app) to improve its products, and people may read it, so do not include personal or confidential information. If billing is on for your key, usage is charged.',
     },
     saveSettings: 'Save', forgetKey: 'Forget key', saved: '✔ Saved',
-    needKey: { claude: 'Enter your Anthropic API key in Settings first.', gemini: 'Enter your Gemini API key in Settings first.' },
+    guide: 'First time? See the step-by-step guide (you can start for free)',
+    needKey: { claude: 'You need an API key first. To try it for free, choose "Gemini Helium" in Settings below and enter a Gemini API key. To use Claude, enter an Anthropic API key. The step-by-step guide is in Settings.', gemini: 'Enter your Gemini API key in Settings below first. The step-by-step guide shows how to get one for free.' },
     freeTier: ' (free on the free tier)', quota: '✖ You have reached the Gemini usage limit. Wait a while and try again, or choose another model in Settings.',
     undoConfirm: 'Go back one generation?', noMore: 'Cannot go back any further',
     nameAsk: 'Name for this world:', nameAskCopy: 'Save a copy under a new name:',
@@ -177,7 +179,8 @@ const I18N = {
       gemini: 'キーはこのブラウザーの中にだけ保存され、generativelanguage.googleapis.com にだけ送られます。キーは aistudio.google.com/apikey で取得します。回数制限つきの無料枠があります。無料枠では、送った内容（注文とアプリ）が Google の製品の改善に使われ、人が読むこともあるので、個人情報や秘密は書かないでください。課金を有効にしたキーでは利用料がかかります。',
     },
     saveSettings: '保存', forgetKey: 'キーを消す', saved: '✔ 保存しました',
-    needKey: { claude: '先に「設定」で Anthropic API キーを入れてください。', gemini: '先に「設定」で Gemini API キーを入れてください。' },
+    guide: 'はじめての方へ：キーの取り方と使い方（無料で始められます）',
+    needKey: { claude: '先に API キーが必要です。無料で試すなら、下の「設定」でモデルを「Gemini Helium」にして、Gemini API キーを入れてください。Claude を使うなら Anthropic API キーを入れます。やり方は「設定」の「はじめての方へ」にあります。', gemini: '先に、下の「設定」で Gemini API キーを入れてください。無料での取り方は「設定」の「はじめての方へ」にあります。' },
     freeTier: '（無料枠なら0円）', quota: '✖ Gemini の利用上限に達しました。しばらく待ってからもう一度試すか、「設定」で別のモデルを選んでください。',
     undoConfirm: 'ひとつ前の世代に戻しますか？', noMore: 'これ以上戻れません',
     nameAsk: 'このワールドの名前：', nameAskCopy: '新しい名前でコピーを保存：',
@@ -281,6 +284,7 @@ function applyLang() {
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = T(el.dataset.i18nPh);
   q.firstChild.textContent = T('q');
   showProvider();
+  $('guide').href = 'guide/?lang=' + lang;
   $('lang').textContent = T('langBtn');
   refreshName();
   if ($('histsect').style.display === 'block') renderHist();
@@ -567,7 +571,7 @@ function withCardTags(html, { title, desc }) {
 }
 // 「HG3ワールドで作りました」の印：右下（進化のルールで空けてある場所）に小さく出し、押すと説明とリンクを開く。
 // アプリの CSS と混ざらないよう Shadow DOM に入れ、印刷には出さない。言葉は見る人のブラウザーに合わせる
-const POCKET_URL = 'https://hortense667.github.io/HG3World/pocket/';
+const GUIDE_URL = 'https://hortense667.github.io/HG3World/pocket/guide/';
 const BADGE_KEY = 'hg3pocket.badge';
 const badgeOn = () => localStorage.getItem(BADGE_KEY) !== 'off';
 function badgeScript(url) {
@@ -599,7 +603,7 @@ function badgeScript(url) {
 const withoutBadge = html => html.replace(/\n?<!--HG3 BADGE-->[\s\S]*?<!--\/HG3 BADGE-->\n?/g, '');
 function withBadge(html) {
   html = withoutBadge(html);
-  const tag = `\n<!--HG3 BADGE--><script>(${badgeScript})(${JSON.stringify(POCKET_URL)})<\/script><!--/HG3 BADGE-->\n`;
+  const tag = `\n<!--HG3 BADGE--><script>(${badgeScript})(${JSON.stringify(GUIDE_URL)})<\/script><!--/HG3 BADGE-->\n`;
   const i = html.toLowerCase().lastIndexOf('</body>');
   return i < 0 ? html + tag : html.slice(0, i) + tag + html.slice(i);
 }

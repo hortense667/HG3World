@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HG3ワールドのはじめかた / Getting started with HG3 World</title>
+<meta name="description" content="言葉で注文するとアプリが育つ「HG3ワールド」。無料のキーの取り方から、最初のアプリを作って公開するまで。Grow your own app by asking for it in words.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HG3ワールドのはじめかた">
+<meta property="og:description" content="言葉で注文するとアプリが育つ「HG3ワールド」。無料で始められます。">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../icon.svg">
+<style>
+  :root { --green: #164e47; --ink: #1d2433; --sub: #4a5363; --line: #dfe3e0; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #fafaf7; color: var(--ink); font: 16px/1.85 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 20px 18px 80px; }
+  html[lang=ja] .en, html[lang=en] .ja { display: none; }
+  #lang { float: right; border: 1px solid #bbb; background: #fff; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  h1 { font-size: 27px; line-height: 1.4; margin: 14px 0 8px; clear: both; }
+  h2 { font-size: 21px; line-height: 1.45; margin: 52px 0 10px; padding-top: 14px; border-top: 3px solid var(--green); }
+  p, ul, ol { margin: 10px 0; }
+  ol, ul { padding-left: 1.5em; }
+  li { margin: 7px 0; }
+  a { color: #0b6157; overflow-wrap: anywhere; }
+  .go { display: block; text-align: center; background: var(--green); color: #fff; text-decoration: none; font-weight: bold; padding: 13px; border-radius: 10px; margin: 16px 0; }
+  .note { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 16px 0; }
+  .warn { background: #fff7e3; border-color: #ecd394; }
+  .note p:first-child, .note ul:first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+  img { display: block; width: 100%; max-width: 374px; margin: 14px auto; border: 1px solid var(--line); border-radius: 12px; }
+  img[src*=settings] { padding: 12px; background: #fff; }
+  dt { font-weight: bold; margin-top: 18px; } dd { margin: 2px 0 0; }
+  .sub { color: var(--sub); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<button id="lang"></button>
+
+<div class="ja">
+<h1>HG3ワールドのはじめかた</h1>
+<p>HG3ワールドは、「メモ帳にして」「色を変えて」と<b>言葉で注文するたびに、アプリが育っていく</b>道具です。プログラムの知識は要りません。スマホでもパソコンでも、ブラウザーだけで使えます。</p>
+<p>はじめに一度だけ、AI を使うための「キー」を用意します。このページの順番どおりに進めてください。</p>
+<div class="note">
+<p><b>用意するもの</b></p>
+<ul><li>スマホかパソコン</li><li>Google アカウント（Gmail を使っていれば、それで大丈夫です）</li></ul>
+<p>クレジットカードは要りません。Google の「無料枠」を使います。</p>
+</div>
+<div class="note warn">
+<p><b>先に知っておいてください</b></p>
+<ul>
+<li>Gemini API は、Google の規約で <b>18歳以上</b>の人が対象です。</li>
+<li>無料枠では、注文の文章と作ったアプリの内容が Google の製品の改善に使われ、人が読むこともあります。<b>名前・住所・電話番号・パスワード・仕事の秘密などは書かないでください。</b></li>
+</ul>
+</div>
+
+<h2>1. キーを取る</h2>
+<p>「キー」は、AI を使うための合い言葉のような、長い英数字です。</p>
+<ol>
+<li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio のキーのページ</a>を開き、Google アカウントでログインします。</li>
+<li>はじめての場合は利用規約が出ます。読んで、同意します。</li>
+<li>キーの一覧が出ます。はじめての人には、キーが1つ自動で作られていることがあります。なければ「<b>API キーを作成（Create API key）</b>」を押し、画面の案内どおりに進めます。</li>
+<li>キーの横などにある<b>コピー</b>のボタンを押します。</li>
+</ol>
+<p class="sub">画面の言葉や並びは、Google の都合で変わることがあります。</p>
+<div class="note">
+<p><b>お金がかからないようにするには</b></p>
+<p>「お支払い」や「課金（Billing）」の設定をしなければ、無料枠のままです。無料枠には使える回数などに上限があり、超えると、その間は使えなくなります。</p>
+</div>
+<div class="note warn"><p><b>キーは人に見せないでください。</b>パスワードと同じです。SNS に載せたり、画面の写真に写したりしないように気をつけてください。見られてしまったら、同じページでそのキーを削除して、作り直します。</p></div>
+
+<h2>2. HG3ワールドにキーを入れる</h2>
+<p class="sub">iPhone で「ホーム画面に追加」して使いたい人は、先に追加し、そのアイコンから開いてから始めてください。Safari で開いたときとは、保存場所が別になるためです。</p>
+<a class="go" href="../?lang=ja" target="_blank" rel="noopener">HG3ワールドを開く</a>
+<ol>
+<li>右下の「<b>？</b>」を押します。</li>
+<li>「<b>設定</b>」を押します。</li>
+<li>「モデル」で「<b>Gemini Helium</b>」を選びます。<b>ここを忘れやすいので注意してください。</b></li>
+<li>「Gemini API キー」の欄を長押し（パソコンなら Ctrl+V）して、コピーしたキーを貼り付けます。</li>
+<li>すぐ下の「<b>保存</b>」を押します。「✔ 保存しました」と出たら準備完了です。</li>
+</ol>
+<img src="ja-settings.png" alt="設定の画面。モデルで Gemini Helium を選び、キーを入れて保存を押す" loading="lazy">
+<p>キーは、お使いのブラウザーの中にだけ保存されます。次からは入れ直す必要はありません。</p>
+
+<h2>3. 最初のアプリを作る</h2>
+<ol>
+<li>「？」を押して、いちばん上の欄に、ほしいものを書きます。</li>
+<li>「<b>進化させる</b>」を押します。</li>
+<li>しばらく待ちます。数分かかることもあります。画面は閉じないでください。</li>
+<li>「✔ 第1世代になりました」と出たら完成です。もう一度「？」を押すと、パネルが閉じてアプリが見えます。</li>
+</ol>
+<img src="ja-ask.png" alt="注文を書いて「進化させる」を押し、第1世代になったところ" loading="lazy">
+<p><b>注文の例</b></p>
+<ul>
+<li>買い物リストにして。買ったものは線で消せるように</li>
+<li>3分、5分、10分が選べるタイマーにして</li>
+<li>毎日の体重をつけて、グラフで見られるようにして</li>
+<li>小さい子が押して遊べる、動物の鳴き声ボタンを作って</li>
+</ul>
+
+<h2>4. 育てる</h2>
+<p>できあがったら、続けて注文します。<b>一度に全部頼まず、1つか2つずつ</b>頼むのがコツです。</p>
+<ul>
+<li>「文字をもっと大きくして」「落ち着いた色にして」</li>
+<li>「間違えて消したときに、元に戻せるようにして」</li>
+<li>「保存ボタンを押しても何も起きない。直して」</li>
+</ul>
+<p>気に入らなければ「<b>↶ 戻す</b>」で、ひとつ前に戻れます。安心していろいろ試してください。</p>
+<p>「<b>名前を付けて保存</b>」で名前を付けておくと、あとから見分けられます。別のアプリを作るときは「<b>ワールド</b>」→「<b>＋ 新しいワールド</b>」です。前のアプリも残ります。</p>
+
+<h2>5. 人に使ってもらう</h2>
+<ol>
+<li>「<b>書き出し</b>」を押します。アプリのファイル <b>index.html</b> と紹介用の画像が、ふつうは「ダウンロード」フォルダーに入ります。</li>
+<li><a href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> を開き、index.html を置きます（スマホではファイルを選びます）。</li>
+<li>出てきた URL を友だちに送れば、だれでも使えます。</li>
+</ol>
+<ul>
+<li>登録しないで上げたものは、短い時間で消えます。残したいときは Netlify に登録（無料プランがあります）してください。</li>
+<li>ファイルの名前が「index (1).html」などになっていたら、「index.html」に直してから上げてください。</li>
+<li>公開すると、だれでも見られます。個人情報が入っていないか確かめてください。あなたの API キーは、書き出したファイルには入りません。</li>
+</ul>
+
+<h2>なくさないために</h2>
+<p>作ったアプリは、<b>お使いのブラウザーの中にだけ</b>あります。閲覧データを消したり、スマホを替えたりするとなくなります。大事なアプリは、ときどき「書き出し」をして、ファイルを取っておいてください。「ワールド」→「<b>＋ ファイルから開く</b>」で、そのファイルから続けられます。</p>
+<p class="sub">ファイルに入るのは、いまの世代のアプリだけです。前の世代や、アプリに書きためた内容は入りません。</p>
+
+<h2>困ったとき</h2>
+<dl>
+<dt>「先に API キーが必要です」と出る</dt>
+<dd>キーがまだ保存されていないか、モデルが Claude のままです。「設定」で「Gemini Helium」を選び、キーを入れて「保存」を押してください。</dd>
+<dt>「API key not valid」と出る</dt>
+<dd>キーが正しく貼り付けられていません。もう一度コピーして、貼り直してください。前後に余計な文字が入っていないかも確かめます。</dd>
+<dt>キーを作ったばかりなのに使えない</dt>
+<dd>使えるようになるまで1分ほどかかることがあります。少し待って、もう一度試してください。</dd>
+<dt>「Gemini の利用上限に達しました」と出る</dt>
+<dd>無料枠の上限です。数分待ってください。それでもだめなら、1日の上限かもしれません。1日の上限は、日本時間の夕方（冬は17時、夏は16時）に戻ります。</dd>
+<dt>途中で止まった、変なアプリになった</dt>
+<dd>途中で止まったときは、前の世代のまま残っています。もう一度注文してください。変になったときは「↶ 戻す」で戻れます。</dd>
+<dt>作ったアプリが見当たらない</dt>
+<dd>「？」→「ワールド」の一覧を見てください。なければ、作ったときと同じブラウザーで開いているか確かめてください。</dd>
+</dl>
+
+<h2>Claude を使いたい人へ</h2>
+<p>Anthropic の Claude も選べます。こちらは有料で、<a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a> で料金を先に払い、キーを作ります。進化1回でおおむね数円〜数十円です。Claude の月額プランとは別の料金です。「設定」で Claude のモデルを選び、「Anthropic API キー」の欄に入れてください。</p>
+<a class="go" href="../?lang=ja" target="_blank" rel="noopener">HG3ワールドを開く</a>
+<p class="sub">HG3ワールドは無料で使えます。作ったアプリは自由に公開できます。パソコンで Claude Code を使う版や、くわしい説明は <a href="https://github.com/hortense667/HG3World/blob/main/README.ja.md">GitHub</a> にあります。キーの条件や上限は Google や Anthropic が決めるもので、変わることがあります（この説明は2026年12月現在）。</p>
+</div>
+
+<div class="en">
+<h1>Getting started with HG3 World</h1>
+<p>HG3 World is a tool where <b>an app grows each time you ask for something in words</b>, such as "Make it a notepad" or "Change the colors". You do not need to know programming. It runs in the browser on a phone or a PC.</p>
+<p>Once, at the start, you need a "key" that lets you use the AI. Just follow this page from top to bottom.</p>
+<div class="note">
+<p><b>What you need</b></p>
+<ul><li>A phone or a PC</li><li>A Google account (the one you use for Gmail is fine)</li></ul>
+<p>No credit card is needed. We will use Google's free tier.</p>
+</div>
+<div class="note warn">
+<p><b>Before you start</b></p>
+<ul>
+<li>Under Google's terms, the Gemini API is for people aged <b>18 or over</b>.</li>
+<li>On the free tier, Google may use your requests and the app to improve its products, and people may read them. <b>Do not write names, addresses, phone numbers, passwords or work secrets.</b> (Different data terms apply in the EEA, Switzerland and the UK.)</li>
+</ul>
+</div>
+
+<h2>1. Get a key</h2>
+<p>A key is a long string of letters and numbers that works like a password for the AI.</p>
+<ol>
+<li>Open the <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">key page of Google AI Studio</a> and sign in with your Google account.</li>
+<li>The first time, you will see the terms of service. Read and accept them.</li>
+<li>You will see a list of keys. New users may already have one. If not, press <b>Create API key</b> and follow the steps shown.</li>
+<li>Press the <b>copy</b> button for the key.</li>
+</ol>
+<p class="sub">Google may change the wording or layout of these screens.</p>
+<div class="note">
+<p><b>How to keep it free</b></p>
+<p>As long as you do not set up billing, you stay on the free tier. It has usage limits; when you reach one, you have to wait before using it again.</p>
+</div>
+<div class="note warn"><p><b>Do not show your key to anyone.</b> Treat it like a password: do not post it or include it in a screenshot. If someone sees it, delete that key on the same page and make a new one.</p></div>
+
+<h2>2. Enter the key in HG3 World</h2>
+<p class="sub">On an iPhone, if you want to use "Add to Home Screen", add it first and start from that icon. It keeps its data separately from Safari.</p>
+<a class="go" href="../?lang=en" target="_blank" rel="noopener">Open HG3 World</a>
+<ol>
+<li>Press "<b>?</b>" at the bottom right.</li>
+<li>Press <b>Settings</b>.</li>
+<li>Under Model, choose <b>Gemini Helium</b>. <b>This step is easy to miss.</b></li>
+<li>Long-press the "Gemini API key" box (Ctrl+V on a PC) and paste the key.</li>
+<li>Press <b>Save</b> just below. When you see "✔ Saved", you are ready.</li>
+</ol>
+<img src="en-settings.png" alt="The Settings screen: choose Gemini Helium, enter the key and press Save" loading="lazy">
+<p>The key is stored only in your browser. You do not need to enter it again next time.</p>
+
+<h2>3. Make your first app</h2>
+<ol>
+<li>Press "?" and write what you want in the box at the top.</li>
+<li>Press <b>Evolve</b>.</li>
+<li>Wait. It can take a few minutes. Do not close the page.</li>
+<li>When you see "✔ Now Gen 1", it is done. Press "?" again to close the panel and see your app.</li>
+</ol>
+<img src="en-ask.png" alt="A request has been sent with Evolve and the app is now Gen 1" loading="lazy">
+<p><b>Things to ask for</b></p>
+<ul>
+<li>Make it a shopping list. Let me cross off what I bought</li>
+<li>Make it a timer with 3, 5 and 10 minute buttons</li>
+<li>Let me record my weight every day and see it as a graph</li>
+<li>Make animal sound buttons a small child can play with</li>
+</ul>
+
+<h2>4. Grow it</h2>
+<p>Keep asking. The trick is to ask for <b>one or two things at a time</b>.</p>
+<ul>
+<li>"Make the text bigger." "Use calmer colors."</li>
+<li>"Let me undo when I delete something by mistake."</li>
+<li>"Nothing happens when I press Save. Fix it."</li>
+</ul>
+<p>If you do not like the result, <b>↶ Undo</b> takes you back one step, so feel free to experiment.</p>
+<p>Use <b>Save as…</b> to give the app a name so you can find it later. To make a different app, use <b>Worlds</b> → <b>+ New world</b>. The earlier app is kept.</p>
+
+<h2>5. Share it</h2>
+<ol>
+<li>Press <b>Export</b>. The app file, <b>index.html</b>, and a picture for posts are saved, usually in your Downloads folder.</li>
+<li>Open <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> and drop index.html there (on a phone, choose the file).</li>
+<li>Send the URL you get to your friends. Anyone can use it.</li>
+</ol>
+<ul>
+<li>If you upload without an account, the page disappears after a short time. To keep it, sign up for Netlify (there is a free plan).</li>
+<li>If the file is named something like "index (1).html", rename it to "index.html" before uploading.</li>
+<li>Anyone can see what you publish, so check that it has no personal information. Your API key is not in the exported file.</li>
+</ul>
+
+<h2>Do not lose your apps</h2>
+<p>Your apps exist <b>only in your browser</b>. They are lost if you clear browsing data or change phones. Export important apps from time to time and keep the file. <b>Worlds</b> → <b>+ Open a file</b> lets you continue from it.</p>
+<p class="sub">The file holds only the current generation, not earlier ones or the data you entered in the app.</p>
+
+<h2>Troubleshooting</h2>
+<dl>
+<dt>"You need an API key first"</dt>
+<dd>The key has not been saved, or the model is still Claude. In Settings, choose Gemini Helium, enter the key and press Save.</dd>
+<dt>"API key not valid"</dt>
+<dd>The key was not pasted correctly. Copy and paste it again, and check for extra characters.</dd>
+<dt>A key you just made does not work</dt>
+<dd>It can take about a minute to become active. Wait a little and try again.</dd>
+<dt>"You have reached the Gemini usage limit"</dt>
+<dd>This is the free tier limit. Wait a few minutes. If it still fails, it may be the daily limit, which resets at midnight Pacific time.</dd>
+<dt>It stopped halfway, or the app went wrong</dt>
+<dd>If it stopped, your previous generation is still there; just ask again. If the app went wrong, press ↶ Undo.</dd>
+<dt>You cannot find your app</dt>
+<dd>Look in "?" → Worlds. If it is not there, check that you are using the same browser you made it in.</dd>
+</dl>
+
+<h2>If you want to use Claude</h2>
+<p>You can also choose Claude by Anthropic. It is a paid service: buy credit and create a key at <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>. One evolution usually costs a few cents, billed separately from a monthly Claude plan. Choose a Claude model in Settings and enter the key under "Anthropic API key".</p>
+<a class="go" href="../?lang=en" target="_blank" rel="noopener">Open HG3 World</a>
+<p class="sub">HG3 World is free to use, and you may publish the apps you make. The PC version, which uses Claude Code, and more details are on <a href="https://github.com/hortense667/HG3World">GitHub</a>. Google and Anthropic set the conditions and limits for their keys and may change them (this guide is as of December 2026).</p>
+</div>
+</main>
+<script>
+  const b = document.getElementById('lang');
+  const set = l => {
+    document.documentElement.lang = l;
+    document.title = l === 'ja' ? 'HG3ワールドのはじめかた' : 'Getting started with HG3 World';
+    b.textContent = l === 'ja' ? 'English' : '日本語';
+  };
+  const p = new URLSearchParams(location.search).get('lang');
+  set(p === 'ja' || p === 'en' ? p : (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+  b.onclick = () => { set(document.documentElement.lang === 'ja' ? 'en' : 'ja'); scrollTo(0, 0); };
+</script>
+</body>
+</html>
