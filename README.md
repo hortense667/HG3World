@@ -18,12 +18,15 @@ Write your requests in either language. Claude Code reports back in the language
 
 ## Phone version (HG3 World Pocket)
 
-`pocket/` is a version that runs entirely in a phone's browser, so you can grow apps on the train. It does not use Claude Code or your PC: the page calls the Claude API directly.
+`pocket/` is a version that runs entirely in a phone's browser, so you can grow apps on the train. It does not use Claude Code or your PC: the page calls the Claude API (or the Gemini API) directly.
 
 - Open https://hortense667.github.io/HG3World/pocket/ on your phone (or open `pocket/index.html` from any web server). "Add to Home Screen" makes it feel like an app.
 - In "?" → **Settings**, enter your Anthropic API key. Get one at [platform.claude.com](https://platform.claude.com/). The key is stored only in that browser and is sent only to api.anthropic.com. API usage is billed separately from a Claude plan; one evolution usually costs a few cents (shown in the log after each run).
-- Choose the model: Claude Opus 5.5 (default, most capable) or Claude Sonnet 5.5 (faster and cheaper).
+- Choose the model: Claude Opus 5.5 (default, most capable), Claude Sonnet 5.5 (faster and cheaper), or Gemini Helium.
+- **To try it for free**, choose Gemini Helium and enter a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). The free tier has usage limits. On the free tier Google may use what you send (your requests and the app) to improve its products, and people may read it, so do not include personal or confidential information. The Gemini key is also stored only in that browser and is sent only to generativelanguage.googleapis.com. See the [Gemini API terms](https://ai.google.dev/gemini-api/terms) for age and region conditions.
 - Your apps, their generations, and the data they save stay in the phone's browser. **Export** downloads the current generation as a single HTML file.
+- Exported apps carry a small "Made with HG3 World" mark at the bottom right, which opens a short description and a link to HG3 World Pocket. It is optional: turn it off in **Settings**. It does not appear in print.
+- **Worlds** → **+ Open a file** opens an exported `index.html` as a new world, so you can keep growing it on another phone or browser, or grow an app someone gave you. The file holds only the exported generation: earlier generations and the data saved in the app are not included.
 - Export saves `index.html` and a thumbnail picture (world name.png) showing the app's title and description. Upload `index.html` as is, for example to Netlify Drop (one file, so this works from Android too). When you post on X, write the URL and attach the thumbnail. `index.html` also has the tags that show the title and description when the link is shared.
 - Each app runs in a sandboxed frame, so it cannot read your API key. Its `localStorage` is kept separately for each world.
 
@@ -65,7 +68,7 @@ To use another port, change `"port"` in `evolve.json`.
 evolve.json  Settings for HG3 Evolve (name, folders, port)
 EVOLVE.md    Rules for the Claude Code that gets called (what this app is)
 template/    Template for Generation 0 (copied to app/ on first start)
-pocket/      Phone version (a single static page that calls the Claude API)
+pocket/      Phone version (a single static page that calls the Claude or Gemini API)
 start.bat / start.command   Start HG3 Evolve (downloaded into hg3evolve/ the first time)
 worlds/      Worlds saved under a name (created locally only)
 app/         The evolving body (created locally only; not included in the distribution)

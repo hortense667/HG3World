@@ -68,6 +68,8 @@
   #worldlist li.cur .w b::before { content: "● "; color: #3a3; }
   #settings label { display: block; font-size: 13px; margin: 6px 0 2px; }
   #settings input, #settings select { width: 100%; box-sizing: border-box; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
+  #settings label.check { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+  #settings label.check input { width: auto; margin: 0; }
   #settings p { font-size: 12px; color: #666; margin: 6px 0; line-height: 1.5; }
 </style>
 </head>
@@ -103,21 +105,24 @@
   <div class="sect" id="histsect"><h2 data-i18n="lineage"></h2><ol id="hist" start="0"></ol></div>
 
   <div class="sect" id="worldsect">
-    <div class="row"><h2 style="flex:1;margin:0" data-i18n="worlds"></h2><button class="small" id="newworld" data-i18n="newWorld"></button></div>
+    <div class="row"><h2 style="flex:1;margin:0" data-i18n="worlds"></h2><button class="small" id="openfile" data-i18n="openFile"></button><button class="small" id="newworld" data-i18n="newWorld"></button></div>
+    <input type="file" id="file" accept=".html,.htm,text/html" hidden>
     <ul id="worldlist"></ul>
   </div>
 
   <div class="sect" id="settings">
     <h2 data-i18n="settings"></h2>
-    <label for="key" data-i18n="apiKey"></label>
-    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
     <label for="model" data-i18n="model"></label>
     <select id="model">
       <option value="claude-opus-5-5">Claude Opus 5.5</option>
       <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
+      <option value="gemini-helium">Gemini Helium</option>
     </select>
-    <p data-i18n="keyNote"></p>
+    <label for="key" id="keylabel"></label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <p id="keynote"></p>
     <div class="row"><button class="small" id="savekey" data-i18n="saveSettings"></button><button class="small" id="forget" data-i18n="forgetKey"></button></div>
+    <label class="check"><input type="checkbox" id="badge"> <span data-i18n="badge"></span></label>
   </div>
 </div>
 
@@ -132,20 +137,27 @@ const I18N = {
     ask: 'How should HG3 World evolve?', placeholder: 'e.g. Make it a notepad. Save what I write.',
     errA: 'Also send the current errors (', errB: ') and ask to fix them',
     go: 'Evolve', cancel: 'Stop', undo: '↶ Undo', lineage: 'Lineage',
-    worlds: 'Worlds', saveAs: 'Save as…', export: 'Export', settings: 'Settings', newWorld: '+ New world',
-    open: 'Open', del: 'Delete', apiKey: 'Anthropic API key', model: 'Model',
-    keyNote: 'The key is stored only in this browser and is sent only to api.anthropic.com. Get one at platform.claude.com (API usage is billed separately from a Claude plan; one evolution is usually a few cents). Opus 5.5 is the most capable; Sonnet 5.5 is faster and cheaper.',
+    worlds: 'Worlds', saveAs: 'Save as…', export: 'Export', settings: 'Settings', newWorld: '+ New world', openFile: '+ Open a file',
+    fromFile: n => `Opened from the file ${n}`, notHtml: n => `✖ ${n} is not an HTML file. Choose the index.html you exported.`,
+    isPocket: '✖ This file is HG3 World Pocket itself, not an app you made. Choose the index.html saved by "Export" (usually in the Downloads folder). To go on with a world saved in this browser, press "Open" in the Worlds list.',
+    open: 'Open', del: 'Delete', apiKey: { claude: 'Anthropic API key', gemini: 'Gemini API key' }, model: 'Model',
+    keyNote: {
+      claude: 'The key is stored only in this browser and is sent only to api.anthropic.com. Get one at platform.claude.com (API usage is billed separately from a Claude plan; one evolution is usually a few cents). Opus 5.5 is the most capable; Sonnet 5.5 is faster and cheaper.',
+      gemini: 'The key is stored only in this browser and is sent only to generativelanguage.googleapis.com. Get one at aistudio.google.com/apikey. There is a free tier with a limited number of uses. On the free tier Google may use what you send (your requests and the app) to improve its products, and people may read it, so do not include personal or confidential information. If billing is on for your key, usage is charged.',
+    },
     saveSettings: 'Save', forgetKey: 'Forget key', saved: '✔ Saved',
-    needKey: 'Enter your Anthropic API key in Settings first.',
+    needKey: { claude: 'Enter your Anthropic API key in Settings first.', gemini: 'Enter your Gemini API key in Settings first.' },
+    freeTier: ' (free on the free tier)', quota: '✖ You have reached the Gemini usage limit. Wait a while and try again, or choose another model in Settings.',
     undoConfirm: 'Go back one generation?', noMore: 'Cannot go back any further',
     nameAsk: 'Name for this world:', nameAskCopy: 'Save a copy under a new name:',
-    exported: n => `✔ Saved index.html and ${n}. Upload index.html as is (e.g. to Netlify Drop) and attach the picture to your post on X.`,
+    exported: n => `✔ Saved index.html and ${n} (usually in the Downloads folder). Upload index.html as is (e.g. to Netlify Drop) and attach the picture to your post on X.`,
+    badge: 'Put a small "Made with HG3 World" mark in exported apps',
     madeWith: 'Made with HG3 World', descFallback: n => `${n}: an app grown with HG3 World`,
     savedAs: n => `✔ Saved as "${n}"`, delConfirm: n => `Delete "${n}"? This cannot be undone.`,
     opened: n => `Opened "${n}"`, created: 'Started a new world',
     thinking: '… thinking', writing: n => `✍ writing… ${n.toLocaleString()} chars`,
     evolved: n => `✔ Now Gen ${n}`, failed: '✖ Stopped before finishing', stopped: '✖ Stopped',
-    refused: '✖ Claude declined this request. Try wording it differently.',
+    refused: '✖ The AI declined this request. Try wording it differently.',
     truncated: '✖ The app got too long and was cut off. Nothing was changed.',
     noHtml: '✖ No new HTML came back. Nothing was changed.',
     gen0: 'Generation 0 (the beginning)', langBtn: '日本語', reportLang: 'English',
@@ -156,20 +168,27 @@ const I18N = {
     ask: 'HG3ワールドをどう進化させますか？', placeholder: '例：メモ帳にして。書いた内容は保存されるように',
     errA: '発生中のエラー（', errB: '件）も伝えて直してもらう',
     go: '進化させる', cancel: '中止', undo: '↶ 戻す', lineage: '系譜',
-    worlds: 'ワールド', saveAs: '名前を付けて保存', export: '書き出し', settings: '設定', newWorld: '＋ 新しいワールド',
-    open: '開く', del: '削除', apiKey: 'Anthropic API キー', model: 'モデル',
-    keyNote: 'キーはこのブラウザーの中にだけ保存され、api.anthropic.com にだけ送られます。キーは platform.claude.com で取得します（API の利用料は Claude のプランとは別に請求されます。進化1回でおおむね数円〜数十円）。Opus 5.5 がいちばん賢く、Sonnet 5.5 は速くて安価です。',
+    worlds: 'ワールド', saveAs: '名前を付けて保存', export: '書き出し', settings: '設定', newWorld: '＋ 新しいワールド', openFile: '＋ ファイルから開く',
+    fromFile: n => `ファイル ${n} から開いた`, notHtml: n => `✖ ${n} は HTML ファイルではないようです。書き出した index.html を選んでください。`,
+    isPocket: '✖ これは HG3 World Pocket の本体で、作ったアプリではありません。「書き出し」で保存した index.html（ふつうは「ダウンロード」フォルダー）を選んでください。このブラウザーに保存したワールドの続きなら、ワールドの一覧の「開く」を押してください。',
+    open: '開く', del: '削除', apiKey: { claude: 'Anthropic API キー', gemini: 'Gemini API キー' }, model: 'モデル',
+    keyNote: {
+      claude: 'キーはこのブラウザーの中にだけ保存され、api.anthropic.com にだけ送られます。キーは platform.claude.com で取得します（API の利用料は Claude のプランとは別に請求されます。進化1回でおおむね数円〜数十円）。Opus 5.5 がいちばん賢く、Sonnet 5.5 は速くて安価です。',
+      gemini: 'キーはこのブラウザーの中にだけ保存され、generativelanguage.googleapis.com にだけ送られます。キーは aistudio.google.com/apikey で取得します。回数制限つきの無料枠があります。無料枠では、送った内容（注文とアプリ）が Google の製品の改善に使われ、人が読むこともあるので、個人情報や秘密は書かないでください。課金を有効にしたキーでは利用料がかかります。',
+    },
     saveSettings: '保存', forgetKey: 'キーを消す', saved: '✔ 保存しました',
-    needKey: '先に「設定」で Anthropic API キーを入れてください。',
+    needKey: { claude: '先に「設定」で Anthropic API キーを入れてください。', gemini: '先に「設定」で Gemini API キーを入れてください。' },
+    freeTier: '（無料枠なら0円）', quota: '✖ Gemini の利用上限に達しました。しばらく待ってからもう一度試すか、「設定」で別のモデルを選んでください。',
     undoConfirm: 'ひとつ前の世代に戻しますか？', noMore: 'これ以上戻れません',
     nameAsk: 'このワールドの名前：', nameAskCopy: '新しい名前でコピーを保存：',
-    exported: n => `✔ index.html と ${n} を保存しました。index.html はそのまま（Netlify Drop などに）上げ、画像はXのポストに添付してください`,
+    exported: n => `✔ index.html と ${n} を保存しました（ふつうは「ダウンロード」フォルダーに入ります）。index.html はそのまま（Netlify Drop などに）上げ、画像はXのポストに添付してください`,
+    badge: '書き出すアプリに「HG3ワールドで作りました」の小さな印を入れる',
     madeWith: 'HG3ワールドで作りました', descFallback: n => `${n}：HG3ワールドで育てたアプリです`,
     savedAs: n => `✔「${n}」として保存しました`, delConfirm: n => `「${n}」を削除しますか？ 元に戻せません。`,
     opened: n => `「${n}」を開きました`, created: '新しいワールドを始めました',
     thinking: '… 考えています', writing: n => `✍ 書いています… ${n.toLocaleString()}文字`,
     evolved: n => `✔ 第${n}世代になりました`, failed: '✖ 途中で止まりました', stopped: '✖ 中止しました',
-    refused: '✖ Claude がこの注文を断りました。言い方を変えてみてください。',
+    refused: '✖ AI がこの注文を断りました。言い方を変えてみてください。',
     truncated: '✖ アプリが長くなりすぎて途中で切れました。変更していません。',
     noHtml: '✖ 新しい HTML が返ってきませんでした。変更していません。',
     gen0: '第0世代（はじまり）', langBtn: 'English', reportLang: 'Japanese',
@@ -247,7 +266,7 @@ function refreshName() {
 }
 function setBusy(b) {
   busy = b; q.classList.toggle('busy', b);
-  for (const id of ['go', 'undo', 'req', 'worldsbtn', 'saveas', 'export', 'newworld']) $(id).disabled = b;
+  for (const id of ['go', 'undo', 'req', 'worldsbtn', 'saveas', 'export', 'openfile', 'newworld']) $(id).disabled = b;
   $('cancel').disabled = !b;
 }
 function showErrors() {
@@ -261,6 +280,7 @@ function applyLang() {
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = T(el.dataset.i18nPh);
   q.firstChild.textContent = T('q');
+  showProvider();
   $('lang').textContent = T('langBtn');
   refreshName();
   if ($('histsect').style.display === 'block') renderHist();
@@ -300,7 +320,7 @@ window.addEventListener('message', e => {
   }
 });
 
-// ---------- 進化（Claude API） ----------
+// ---------- 進化（Claude API / Gemini API） ----------
 const SYSTEM = `You evolve "HG3 World", a single-file web app that rewrites itself. Each time the user asks for a change, you get the current HTML file and return a complete new version of it.
 
 Rules:
@@ -319,48 +339,107 @@ Answer in exactly this format and nothing before it:
 =====END HG3 HTML=====
 Then 1-3 short lines saying what you changed.`;
 
-const PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10] };   // USD per 1M tokens (input, output)
+const PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'gemini-helium': [1.5, 7.5] };   // USD per 1M tokens (input, output)
 let sdk = null;
+
+// どちらも { text, stop: '' | 'refusal' | 'max_tokens', input, output } を返す。running.abort() で中止できる
+async function askClaude({ apiKey, model, user, onText }) {
+  sdk = sdk || (await import('https://esm.sh/@anthropic-ai/sdk@1.18.0')).default;
+  const client = new sdk({ apiKey, dangerouslyAllowBrowser: true });
+  const stream = client.beta.messages.stream({
+    model, max_tokens: 64000,
+    output_config: { effort: 'medium' },
+    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    system: SYSTEM,
+    messages: [{ role: 'user', content: user }],
+  });
+  running = stream;
+  stream.on('text', onText);
+  const msg = await stream.finalMessage();
+  const u = msg.usage || {};
+  return {
+    text: msg.content.filter(b => b.type === 'text').map(b => b.text).join(''),
+    stop: ['refusal', 'max_tokens'].includes(msg.stop_reason) ? msg.stop_reason : '',
+    input: u.input_tokens || 0, output: u.output_tokens || 0,
+  };
+}
+
+const GEMINI_REFUSAL = ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'ESCALATION'];
+async function askGemini({ apiKey, model, user, onText }) {
+  const ac = running = new AbortController();
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+    method: 'POST', signal: ac.signal,
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { maxOutputTokens: 65536 },
+    }),
+  });
+  const fail = (err, status) => { throw new Error((err.code || status) === 429 ? T('quota') : err.message || `HTTP ${status}`); };
+  if (!res.ok) {
+    let err = {};
+    try { err = JSON.parse(await res.text()).error || {}; } catch (e) { if (ac.signal.aborted) throw e; }
+    fail(err, res.status);
+  }
+  const out = { text: '', stop: '', input: 0, output: 0 };
+  const onLine = line => {
+    if (!line.startsWith('data:')) return;
+    const d = JSON.parse(line.slice(5));
+    if (d.error) fail(d.error, res.status);
+    if (d.promptFeedback && d.promptFeedback.blockReason) out.stop = 'refusal';
+    const c = (d.candidates || [])[0] || {};
+    for (const p of (c.content && c.content.parts) || []) if (p.text && !p.thought) { out.text += p.text; onText(p.text); }
+    if (GEMINI_REFUSAL.includes(c.finishReason)) out.stop = 'refusal';
+    if (c.finishReason === 'MAX_TOKENS' || c.finishReason === 'CONTINUATION') out.stop = 'max_tokens';
+    const u = d.usageMetadata;
+    if (u) { out.input = u.promptTokenCount || 0; out.output = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0); }
+  };
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    buf += done ? dec.decode() : dec.decode(value, { stream: true });
+    const lines = buf.split(/\r?\n/);
+    buf = done ? '' : lines.pop();
+    lines.forEach(onLine);
+    if (done) return out;
+  }
+}
+
+// 会社ごとにキーを分けて保存する（Claude は以前からの名前のまま）
+const providerOf = model => model.startsWith('gemini') ? 'gemini' : 'claude';
+const KEY_OF = { claude: 'hg3pocket.key', gemini: 'hg3pocket.key.gemini' };
+const KEY_HINT = { claude: 'sk-ant-...', gemini: '' };
+const savedModel = () => localStorage.getItem('hg3pocket.model') || 'claude-opus-5-5';
 
 async function evolve() {
   const request = $('req').value.trim();
   if (!request || busy) return;
-  const apiKey = localStorage.getItem('hg3pocket.key');
-  if (!apiKey) { addLog(T('needKey'), 'error'); openSect('settings'); return; }
-  const model = localStorage.getItem('hg3pocket.model') || 'claude-opus-5-5';
+  const model = savedModel(), provider = providerOf(model);
+  const apiKey = localStorage.getItem(KEY_OF[provider]);
+  if (!apiKey) { addLog(T('needKey')[provider], 'error'); if ($('settings').style.display !== 'block') openSect('settings'); return; }
   log.textContent = '';
   addLog('▶ ' + request, 'sys');
   setBusy(true);
   const progress = addLog(T('thinking'), 'tool');
   const t0 = Date.now();
   try {
-    sdk = sdk || (await import('https://esm.sh/@anthropic-ai/sdk@1.18.0')).default;
-    const client = new sdk({ apiKey, dangerouslyAllowBrowser: true });
     const past = world.gens.slice(1).map((g, i) => `${i + 1}. ${g.request}`).join('\n') || '(none)';
     const errs = $('senderr').checked && errors.length ? `\n\n[Errors currently occurring in the app]\n${errors.slice(-10).join('\n')}` : '';
     const user = `[Past requests, oldest first]\n${past}\n\n[Current HTML]\n${world.gens[genNo()].html}${errs}\n\n[Request]\n${request}\n\nWrite the 1-3 line report in ${T('reportLang')}.`;
 
-    const stream = client.beta.messages.stream({
-      model, max_tokens: 64000,
-      output_config: { effort: 'medium' },
-      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-      system: SYSTEM,
-      messages: [{ role: 'user', content: user }],
-    });
-    running = stream;
     let n = 0;
-    stream.on('text', d => { n += d.length; progress.textContent = T('writing')(n); });
-    const msg = await stream.finalMessage();
+    const onText = d => { n += d.length; progress.textContent = T('writing')(n); };
+    const { text, stop, input, output } = await (provider === 'gemini' ? askGemini : askClaude)({ apiKey, model, user, onText });
 
     const secs = Math.round((Date.now() - t0) / 1000);
     const [pi, po] = PRICE[model] || PRICE['claude-opus-5-5'];
-    const u = msg.usage || {};
-    const cost = ((u.input_tokens || 0) * pi + (u.output_tokens || 0) * po) / 1e6;
-    addLog(`⏱ ${secs}s / ≈$${cost.toFixed(3)}`, 'tool');
+    const cost = (input * pi + output * po) / 1e6;
+    addLog(`⏱ ${secs}s / ≈$${cost.toFixed(3)}${provider === 'gemini' ? T('freeTier') : ''}`, 'tool');
 
-    if (msg.stop_reason === 'refusal') { addLog(T('refused'), 'error'); return; }
-    if (msg.stop_reason === 'max_tokens') { addLog(T('truncated'), 'error'); return; }
-    const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    if (stop === 'refusal') { addLog(T('refused'), 'error'); return; }
+    if (stop === 'max_tokens') { addLog(T('truncated'), 'error'); return; }
     const a = text.indexOf('=====BEGIN HG3 HTML=====');
     const b = text.lastIndexOf('=====END HG3 HTML=====');
     if (a < 0 || b < a) { addLog(T('noHtml'), 'error'); return; }
@@ -388,13 +467,19 @@ function openSect(id) {
   if ($('histsect').style.display === 'block') renderHist();
   if ($('worldsect').style.display === 'block') renderWorlds();
   if ($('settings').style.display === 'block') {
-    $('key').value = localStorage.getItem('hg3pocket.key') || '';
-    $('model').value = localStorage.getItem('hg3pocket.model') || 'claude-opus-5-5';
+    $('model').value = savedModel(); $('badge').checked = badgeOn();
+    loadKey();
   }
 }
+// 設定欄の見出し・説明・キーを、選んでいるモデルの会社に合わせる
+function showProvider() {
+  const p = providerOf($('model').value);
+  $('keylabel').textContent = T('apiKey')[p]; $('keynote').textContent = T('keyNote')[p]; $('key').placeholder = KEY_HINT[p];
+}
+function loadKey() { showProvider(); $('key').value = localStorage.getItem(KEY_OF[providerOf($('model').value)]) || ''; }
 function renderHist() {
   const h = $('hist'); h.innerHTML = '';
-  world.gens.forEach((g, i) => { const li = document.createElement('li'); li.textContent = i ? g.request : T('gen0'); h.appendChild(li); });
+  world.gens.forEach((g, i) => { const li = document.createElement('li'); li.textContent = g.request || T('gen0'); h.appendChild(li); });
 }
 async function renderWorlds() {
   const list = (await allWorlds()).sort((a, b) => b.updated - a.updated);
@@ -438,6 +523,22 @@ async function saveAs() {
   addLog(T('savedAs')(world.name), 'sys'); refreshName();
   if ($('worldsect').style.display === 'block') renderWorlds();
 }
+// ファイルから開く：書き出した index.html を、新しいワールドの第0世代にする（今のワールドはそのまま残る）
+async function openFile(file) {
+  const html = withoutBadge(await file.text());
+  if (busy) return;
+  if (html.includes('\0') || !/<(!doctype html|html|head|body)\b/i.test(html)) { addLog(T('notHtml')(file.name), 'error'); return; }
+  // Pocket 本体も同じ index.html という名前なので、取り違えたら開かずに知らせる
+  if (html.includes("indexedDB.open('hg3world-pocket'")) { addLog(T('isPocket'), 'error'); return; }
+  const t = /<title[^>]*>([^<]*)<\/title>/i.exec(html);
+  const base = (t && unesc(t[1]).trim()) || file.name.replace(/\.html?$/i, '');
+  const used = new Set((await allWorlds()).map(w => w.name));
+  let name = base;
+  for (let i = 2; used.has(name); i++) name = `${base} (${i})`;
+  const w = newWorld(name);
+  w.gens = [{ html, request: T('fromFile')(file.name), at: Date.now() }];
+  await switchTo(w);
+}
 // 書き出し：index.html（リンクカード用の題名・説明のタグ入り）と、ポストに添付するサムネイル画像を保存する。
 // カードに画像を出すには https:// からの URL が要るが、Netlify Drop などでは上げるまで URL が決まらないので、
 // 画像はサイトに置かず、X のポストに直接添付してもらう（index.html 1つなら Android でもそのまま上げられる）
@@ -463,6 +564,44 @@ function withCardTags(html, { title, desc }) {
   ].filter(Boolean).join('\n') + '\n';
   const m = /<\/title>[ \t]*\r?\n?/i.exec(html) || /<head[^>]*>\r?\n?/i.exec(html);
   return m ? html.slice(0, m.index + m[0].length) + tags + html.slice(m.index + m[0].length) : tags + html;
+}
+// 「HG3ワールドで作りました」の印：右下（進化のルールで空けてある場所）に小さく出し、押すと説明とリンクを開く。
+// アプリの CSS と混ざらないよう Shadow DOM に入れ、印刷には出さない。言葉は見る人のブラウザーに合わせる
+const POCKET_URL = 'https://hortense667.github.io/HG3World/pocket/';
+const BADGE_KEY = 'hg3pocket.badge';
+const badgeOn = () => localStorage.getItem(BADGE_KEY) !== 'off';
+function badgeScript(url) {
+  const ja = (navigator.language || '').toLowerCase().startsWith('ja');
+  const t = ja
+    ? { mark: 'HG3ワールドで作りました', text: 'このアプリは、言葉で注文するとアプリが進化していく「HG3ワールド」で作られました。', go: '自分でも作ってみる', close: '閉じる', hide: '印を隠す' }
+    : { mark: 'Made with HG3 World', text: 'This app was grown with HG3 World: say what you want in words, and the app evolves.', go: 'Make your own', close: 'Close', hide: 'Hide this mark' };
+  const host = document.createElement('div');
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = '<style>' +
+    // 外側（アプリ）の CSS は :host より強いので、!important で守る
+    ':host{all:initial!important;position:fixed!important;right:calc(8px + env(safe-area-inset-right))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;z-index:2147483647!important;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif!important;display:block!important}' +
+    '@media print{:host{display:none!important}}' +
+    'button,a{font:inherit;cursor:pointer}' +
+    '#m{display:block;margin-left:auto;border:0;border-radius:99px;padding:7px 11px;font-size:11px;line-height:1.2;background:#164e47;color:#fff;opacity:.6}' +
+    '#m:hover,#m:focus-visible{opacity:1}' +
+    '#c{box-sizing:border-box;width:min(280px,calc(100vw - 16px));padding:14px;border-radius:12px;background:#fff;color:#1d2433;box-shadow:0 4px 24px rgba(0,0,0,.25);font-size:13px;line-height:1.6}' +
+    '#c p{margin:0 0 10px}#c a{display:block;text-align:center;padding:9px;border-radius:8px;background:#164e47;color:#fff;text-decoration:none;font-weight:bold}' +
+    '#c div{display:flex;justify-content:space-between;margin-top:6px}#c button{border:0;background:none;color:#4a5363;padding:6px 2px;font-size:12px}' +
+    '[hidden]{display:none!important}</style>' +
+    '<button id="m"></button><section id="c" hidden><p></p><a target="_blank" rel="noopener"></a><div><button id="h"></button><button id="x"></button></div></section>';
+  const $ = s => root.querySelector(s), m = $('#m'), c = $('#c');
+  m.textContent = t.mark; $('p').textContent = t.text; $('a').textContent = t.go; $('#h').textContent = t.hide; $('#x').textContent = t.close;
+  $('a').href = url + (ja ? '?lang=ja' : '?lang=en');
+  const show = o => { c.hidden = !o; m.hidden = o; };
+  m.onclick = () => show(true); $('#x').onclick = () => show(false); $('#h').onclick = () => host.remove();
+  document.documentElement.appendChild(host);
+}
+const withoutBadge = html => html.replace(/\n?<!--HG3 BADGE-->[\s\S]*?<!--\/HG3 BADGE-->\n?/g, '');
+function withBadge(html) {
+  html = withoutBadge(html);
+  const tag = `\n<!--HG3 BADGE--><script>(${badgeScript})(${JSON.stringify(POCKET_URL)})<\/script><!--/HG3 BADGE-->\n`;
+  const i = html.toLowerCase().lastIndexOf('</body>');
+  return i < 0 ? html + tag : html.slice(0, i) + tag + html.slice(i);
 }
 // サムネイル：アプリは砂場の中なので画面は撮れない。題名と説明で 1200×630 のカードを描く
 function wrapLines(c, text, width, max) {
@@ -503,7 +642,8 @@ function exportHtml() {
   const html = world.gens[genNo()].html, info = cardInfo(html);
   const png = `${(world.name || info.title || 'hg3world').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60)}.png`;
   // どちらも同じ操作の中で保存する（非同期をはさむと2つ目のダウンロードが止められることがある）
-  download(new Blob([withCardTags(html, info)], { type: 'text/html' }), 'index.html');
+  const page = withCardTags(html, info);
+  download(new Blob([badgeOn() ? withBadge(page) : withoutBadge(page)], { type: 'text/html' }), 'index.html');
   download(thumbnail(info), png);
   addLog(T('exported')(png), 'sys');
 }
@@ -525,15 +665,19 @@ $('histbtn').onclick = () => openSect('histsect');
 $('worldsbtn').onclick = () => openSect('worldsect');
 $('setbtn').onclick = () => openSect('settings');
 $('newworld').onclick = () => switchTo(newWorld(), true);
+$('openfile').onclick = () => $('file').click();
+$('file').onchange = async () => { const f = $('file').files[0]; if (f) await openFile(f); $('file').value = ''; };
 $('saveas').onclick = saveAs;
 $('export').onclick = exportHtml;
+$('badge').onchange = () => localStorage.setItem(BADGE_KEY, $('badge').checked ? 'on' : 'off');
+$('model').onchange = loadKey;
 $('savekey').onclick = () => {
-  const k = $('key').value.trim();
-  if (k) localStorage.setItem('hg3pocket.key', k); else localStorage.removeItem('hg3pocket.key');
+  const k = $('key').value.trim(), name = KEY_OF[providerOf($('model').value)];
+  if (k) localStorage.setItem(name, k); else localStorage.removeItem(name);
   localStorage.setItem('hg3pocket.model', $('model').value);
   addLog(T('saved'), 'sys');
 };
-$('forget').onclick = () => { localStorage.removeItem('hg3pocket.key'); $('key').value = ''; addLog(T('saved'), 'sys'); };
+$('forget').onclick = () => { localStorage.removeItem(KEY_OF[providerOf($('model').value)]); $('key').value = ''; addLog(T('saved'), 'sys'); };
 
 applyLang();
 render();
