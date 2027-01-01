@@ -10,6 +10,27 @@ The "?" is [HG3 Evolve](https://github.com/hortense667/HG3Evolve), the engine th
 
 A sibling of [HG3 Word](https://github.com/hortense667/HG3Word) from HG3BJ Lab.
 
+## An experiment: fix it while you use it
+
+Most software is made by someone else and used as it comes. If something is awkward, you just have to get used to it.
+
+In HG3 World, **there is always a "?" inside the app you are using.** When something bothers you, press it and say so in words. The very app you are using then changes into a new version.
+
+Making and using are no longer separate: you shape the app to suit you as you use it. HG3 World is **an experiment in this new way of living with software**.
+
+### Why not just ask ChatGPT to make it?
+
+You can make apps by asking ChatGPT or another AI, and for something you make once and never change, that is often enough. The difference shows **when you have started using the app and want to change it**.
+
+| When… | Made with ChatGPT or similar | In HG3 World |
+|---|---|---|
+| You want a change days later | You start by finding the chat where you made the app. | Press "?" in the app you are using and ask. |
+| You change, try and change again | You tend to go back and forth between the chat and the app. | You ask and check on the same screen. |
+| You have entered data | Depending on how the app is made and where it is kept, a new version may not have your earlier data. | The app stays at the same address when it changes, so the data saved in your browser is still there to use. |
+| You liked it better before | You often have to look for the earlier version in the chat. | "↶ Undo" takes you back one generation. |
+
+HG3 World has limits too. The data you enter in an app is kept only in your browser: it is lost if you clear browsing data, and it is not included in exported files. After a big change, an app may also be unable to read its earlier data.
+
 ## Language
 
 The screen is in English by default. Press **日本語** (or **English**) at the top right of the "?" panel to switch; your choice is remembered in the browser. You can also open `http://localhost:3939/?lang=ja` (or `?lang=en`).
